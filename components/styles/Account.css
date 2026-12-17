@@ -36,3 +36,15 @@
 .signup-container .account-link { font-size: 14px; }
 
 .signup-container .signup-progress .progress-fill { background: var(--accent-1); }
+
+:is(.login-container,.signup-container) .splitter-logo { width:103px; }
+:is(.login-container,.signup-container) :is(.login-box,.signup-box) { border-radius:20px; animation:none; }
+:is(.login-container,.signup-container) :is(.login-header,.signup-header) > div:first-child { display:grid !important; grid-template-columns:1fr auto 1fr; }
+:is(.login-container,.signup-container) :is(.login-back-btn,.signup-back-btn) { justify-self:start; }
+:is(.login-container,.signup-container) .account-theme { justify-self:end; }
+:is(.login-container,.signup-container) :is(.form-input,.form-select,.form-textarea) { box-shadow:none; border-radius:12px; }
+:is(.login-container,.signup-container) :is(.btn-primary,.btn-secondary,.btn-generate) { border-radius:24px; box-shadow:none; transform:none; }
+:is(.login-container,.signup-container) .server-choice { padding:16px; border-radius:14px; }
+@media(prefers-reduced-motion:reduce) {
+  :is(.login-container,.signup-container) * { animation:none !important; transition:none !important; }
+}

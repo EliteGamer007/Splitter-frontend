@@ -627,3 +627,10 @@
 
 .thread-container .root-post-stats .stat-item { flex-direction:row; padding:2px 0; background:none; }
 .thread-container .main-reply-composer { border:1px solid var(--border-color); border-radius:14px; }
+
+.thread-container.split-section .thread-content { width:min(740px,94%); margin:auto; padding:24px 0; }
+.thread-container.split-section :is(.root-post-card,.main-reply-composer) { border-radius:17px; background:var(--paper); border:1px solid var(--line); }
+.thread-container.split-section .reply-btn-submit { color:var(--on-action); background:var(--action); }
+.thread-container.split-section .reply-textarea { background:var(--surface); border-radius:12px; }
+.thread-container.split-section .reply-connector-line { background:var(--line); }
+@media(prefers-reduced-motion:no-preference) { .thread-container .inline-reply-composer { animation:split-enter .22s ease-out; } }

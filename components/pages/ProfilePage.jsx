@@ -1,21 +1,20 @@
 'use client';
 import TopReply from '@/components/ui/TopReply';
 import { FeedLoading } from '@/components/ui/SplitterLoading';
-import { Sun, Moon } from 'lucide-react';
+import { Pencil, MessageCircle, Heart, ArrowUpRight } from 'lucide-react';
 import PageMore from '@/components/ui/PageMore';
 import ProtectedImage from '@/components/ui/ProtectedImage';
 
 
 import { useState, useEffect } from 'react';
-import { useTheme } from '@/components/ui/theme-provider';
+import SectionHeader from '@/components/ui/SectionHeader';
 import '../styles/ProfilePage.css';
 import { followApi, userApi, postApi, circleApi, federationApi, getCurrentInstance, resolveMediaUrl } from '@/lib/api';
 import SafeHTMLDisplay from '@/components/ui/SafeHTMLDisplay';
 import LockIcon from '@/components/ui/LockIcon';
 
 export default function ProfilePage({ onNavigate, userData, updateUserData, viewingUserId = null, viewingRemoteUser = null }) {
-  const { theme, toggleTheme } = useTheme();
-  const isDarkMode = theme === 'dark';
+  const [editing, setEditing] = useState(false);
   const [activeTab, setActiveTab] = useState('posts');
   const [followPending,setFollowPending] = useState(false);
   const [followRequests,setFollowRequests] = useState([]);
@@ -31,6 +30,9 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
   const [editBio, setEditBio] = useState('');
   const [selectedAvatarFile, setSelectedAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState('');
+  useEffect(() => {
+    if (avatarPreview) return () => URL.revokeObjectURL(avatarPreview);
+  }, [avatarPreview]);
   const [stats, setStats] = useState({ followers: 0, following: 0, posts: 0 });
   const [userPosts, setUserPosts] = useState([]);
   const [followersList, setFollowersList] = useState([]);
@@ -320,6 +322,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
       };
 
       setProfileData(nextProfile);
+      setEditing(false);
       setSelectedAvatarFile(null);
       setAvatarPreview('');
 
@@ -345,7 +348,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
     server: displayData?.server || displayData?.instance_domain || 'splitter-1',
     displayName: displayData?.displayName || displayData?.display_name || displayData?.username || 'Unknown User',
     did: displayData?.did || 'did:key:...',
-    avatar: displayData?.avatar || '👤',
+    avatar: displayData?.avatar || displayData?.avatar_url,
     bio: displayData?.bio || '',
     email: displayData?.email,
     isLocal: !displayData?.isRemote,
@@ -375,47 +378,27 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
     return date.toLocaleDateString();
   };
 
-  if (profileError) return <main className="profile-container"><p role="alert">{profileError}</p><button onClick={() => onNavigate('home')}>Return home</button></main>;
+  const ownProfile = !profileTargetId && !hasExternalProfile;
+  function cancelEdit() {
+    setEditDisplayName(profile.displayName);
+    setEditBio(profile.bio);
+    setAvatarPreview('');
+    setSelectedAvatarFile(null);
+    setEditing(false);
+  }
 
-  if (isLoadingProfile) return <div className="profile-container"><FeedLoading text="Loading profile…"/></div>;
+  if (profileError) return <main className="split-section section-notice"><h1>Profile unavailable</h1><p role="alert">{profileError}</p><button onClick={() => onNavigate('home')}>Return home</button></main>;
+
+  if (isLoadingProfile) return <div className="profile-container split-section"><FeedLoading text="Loading profile…"/></div>;
 
   return (
-    <div className="profile-container">
-      {/* Top Navigation Bar */}
-
-      <div className="profile-navbar">
-        <div className="navbar-left">
-          <button
-            className="nav-button back-button"
-            onClick={() => onNavigate('home')}
-          >
-            ← Back
-          </button>
-          <h1 className="navbar-title">Profile</h1>
-        </div>
-        <div className="navbar-center">
-          <button className="nav-badge" onClick={() => onNavigate('home',{tab:'local'})}>Local</button>
-          <button className="nav-badge" onClick={() => onNavigate('home',{tab:'federated'})}>Federated</button>
-        </div>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: '10px' }}>
-          <button aria-label="Toggle color theme" onClick={toggleTheme} className="nav-button theme-toggle" style={{ padding: '8px 12px', background: 'rgba(0,217,255,0.1)', border: '1px solid #00d9ff', color: '#00d9ff', borderRadius: '6px', cursor: 'pointer' }}>
-            {isDarkMode ? <Sun size={17}/> : <Moon size={17}/>}
-          </button>
-        </div>
-      </div>
-
-      <div className="profile-content">
-      {!profileTargetId && !hasExternalProfile && <section className="follow-requests-card" aria-label="Follow requests">
-        <h3>Follow requests</h3>{requestError && <p role="status">{requestError}</p>}
-        {!requestError && followRequests.length === 0 && <p>No pending requests</p>}
-        {followRequests.map(r => <div key={r.id}><span>@{r.username}</span>
-          <button onClick={async () => {try {await followApi.acceptRequest(r.id);setFollowRequests(list => list.filter(x => x !== r));refreshFollowData(userData.id);}catch(e){setRequestError(e.message);}}}>Accept</button>
-          <button onClick={async () => {try {await followApi.rejectRequest(r.id);setFollowRequests(list => list.filter(x => x !== r));}catch(e){setRequestError(e.message);}}}>Reject</button>
-        </div>)}
-        <PageMore items={followRequests} loadPage={(limit,offset)=>followApi.getRequests(limit,offset)} onPage={rows=>setFollowRequests(previous=>[...previous,...rows])} label="Load more requests" />
-      </section>}
+    <div className="profile-container split-section">
+      <SectionHeader title="Profile" pages={['explore','dm','security']} onNavigate={onNavigate}/>
+      <main className="profile-content">
+        <aside className="profile-side">
         {/* Profile Header Card */}
         <div className="profile-header-card">
+          <img className="profile-landscape" alt="" src="/neighborhood.svg"/>
           <div className="profile-header-top">
             <div className="profile-avatar-section">
               <div className="profile-avatar">
@@ -426,6 +409,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
                 )}
               </div>
               <div className="profile-info">
+                <h2>{profile.displayName}</h2>
                 <div className="profile-username">
                   @{profile.username}@{profile.server}
                   {!profile.isLocal && <span className="federated-badge">Remote</span>}
@@ -433,100 +417,47 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
               </div>
             </div>
 
-            {(profileTargetId || hasExternalProfile) && <div className="profile-actions">
-              <button
-                className={`follow-button ${isFollowing ? 'following' : ''}`}
-                onClick={handleFollowToggle}
-                disabled={isFollowLoading || (!profileTargetId && !hasExternalProfile)}
-                style={{
-                  opacity: isFollowLoading ? 0.6 : 1,
-                  cursor: isFollowLoading || (!profileTargetId && !hasExternalProfile) ? 'not-allowed' : 'pointer'
-                }}
-              >
-                {followPending ? 'Request pending' : isFollowLoading ? '...' : isFollowing ? '✓ Following' : 'Follow'}
+          </div>
+          {profile.bio && <div className="profile-bio">{profile.bio}</div>}
+
+          {ownProfile ? (
+            <button className="profile-edit" aria-expanded={editing} onClick={()=>editing ? cancelEdit() : setEditing(true)} disabled={isSavingProfile}>
+              <Pencil size={15}/> {editing ? 'Cancel editing' : 'Edit profile'}
+            </button>
+          ) : (
+            <div className="profile-actions">
+              <button className="follow-button" onClick={handleFollowToggle} disabled={isFollowLoading}>
+                {followPending ? 'Request pending' : isFollowLoading ? 'Updating…' : isFollowing ? 'Following' : 'Follow'}
               </button>
-              {profileTargetId && (
-                <button
-                  onClick={handleCircleToggle}
-                  disabled={isCircleLoading}
-                  style={{
-                    padding: '8px 14px',
-                    borderRadius: '8px',
-                    border: `1px solid ${isInMyCircle ? '#ff6b6b' : '#00d9ff'}`,
-                    background: isInMyCircle ? 'rgba(255,107,107,0.1)' : 'rgba(0,217,255,0.1)',
-                    color: isInMyCircle ? '#ff6b6b' : '#00d9ff',
-                    cursor: isCircleLoading ? 'not-allowed' : 'pointer',
-                    opacity: isCircleLoading ? 0.6 : 1,
-                    fontSize: '13px',
-                  }}
-                >
-                  {isCircleLoading ? '...' : isInMyCircle ? <><LockIcon style={{ marginRight: '4px' }} />In Circle</> : '+ Circle'}
+              {profileTargetId && <>
+                <button onClick={handleCircleToggle} disabled={isCircleLoading} aria-pressed={isInMyCircle}>
+                  {isCircleLoading ? 'Updating…' : isInMyCircle ? 'In Circle' : '+ Circle'}
                 </button>
-              )}
-              {profileTargetId && <button className="message-button" onClick={() => onNavigate('dm',{selectedUser:{id:profileTargetId,username:profile.username}})}>
-                  Message
-                </button>}
-              </div>}
-          </div>
-
-          {/* DID Display */}
-          <div className="profile-did-section">
-            <div className="did-label">Decentralized Identifier</div>
-            <div className="did-value">{profile.did}</div>
-          </div>
-
-          {/* Bio */}
-          <div className="profile-bio">{profile.bio || 'No bio yet'}</div>
-
-          {!viewingUserId && (
-            <div style={{ marginBottom: '16px', display: 'grid', gap: '10px' }}>
-              <label style={{ fontSize: '13px', color: '#888' }}>Display Name</label>
-              <input
-                type="text"
-                value={editDisplayName}
-                onChange={(e) => setEditDisplayName(e.target.value)}
-                style={{ padding: '10px', borderRadius: '8px', border: '1px solid #333', background: '#1a1a2e', color: '#fff' }}
-              />
-
-              <label style={{ fontSize: '13px', color: '#888' }}>Bio</label>
-              <textarea
-                value={editBio}
-                onChange={(e) => setEditBio(e.target.value)}
-                rows={3}
-                style={{ padding: '10px', borderRadius: '8px', border: '1px solid #333', background: '#1a1a2e', color: '#fff', resize: 'vertical' }}
-              />
-
-              <label style={{ fontSize: '13px', color: '#888' }}>Profile Photo</label>
-              <input
-                type="file"
-                accept="image/png, image/jpeg, image/gif"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
+                <button onClick={()=>onNavigate('dm',{selectedUser:{id:profileTargetId,username:profile.username}})}>
+                  <MessageCircle size={15}/> Message
+                </button>
+              </>}
+            </div>
+          )}
+          {ownProfile && editing && (
+            <div className="profile-editor">
+              <label>Display name<input value={editDisplayName} onChange={e=>setEditDisplayName(e.target.value)}/></label>
+              <label>Bio<textarea value={editBio} onChange={e=>setEditBio(e.target.value)} rows={3}/></label>
+              <label>Profile photo · up to 5 MB
+                <input type="file" accept="image/png,image/jpeg,image/gif" onChange={event=>{
+                  const file = event.target.files?.[0];
                   if (!file) return;
-                  if (file.size > 5 * 1024 * 1024) {
+                  if (file.size > 5*1024*1024) {
+                    event.target.value = '';
                     alert('File size exceeds 5MB limit.');
                     return;
                   }
                   setSelectedAvatarFile(file);
                   setAvatarPreview(URL.createObjectURL(file));
-                }}
-              />
-
-              <button
-                onClick={handleSaveProfile}
-                disabled={isSavingProfile || !editDisplayName}
-                style={{
-                  width: 'fit-content',
-                  padding: '10px 16px',
-                  borderRadius: '8px',
-                  border: '1px solid #00d9ff',
-                  background: 'rgba(0,217,255,0.1)',
-                  color: '#00d9ff',
-                  cursor: isSavingProfile ? 'not-allowed' : 'pointer',
-                  opacity: isSavingProfile ? 0.6 : 1,
-                }}
-              >
-                {isSavingProfile ? 'Saving...' : 'Save Profile'}
+                }}/>
+              </label>
+              <button disabled={isSavingProfile || !editDisplayName.trim()} onClick={handleSaveProfile}>
+                {isSavingProfile ? 'Saving…' : 'Save Profile'}
               </button>
             </div>
           )}
@@ -548,7 +479,26 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
           </div>
         </div>
 
-        {/* Tabs */}
+        <details className="profile-identity">
+          <summary>Decentralized identifier</summary>
+          <code>{profile.did}</code>
+        </details>
+        {ownProfile && <section className="follow-requests-card" aria-label="Follow requests">
+        <h3>Follow requests</h3>{requestError && <p role="status">{requestError}</p>}
+        {!requestError && followRequests.length === 0 && <p>No pending requests</p>}
+        {followRequests.map(r => <div key={r.id}><span>@{r.username}</span>
+          <button onClick={async () => {try {await followApi.acceptRequest(r.id);setFollowRequests(list => list.filter(x => x !== r));refreshFollowData(userData.id);}catch(e){setRequestError(e.message);}}}>Accept</button>
+          <button onClick={async () => {try {await followApi.rejectRequest(r.id);setFollowRequests(list => list.filter(x => x !== r));}catch(e){setRequestError(e.message);}}}>Reject</button>
+        </div>)}
+        <PageMore items={followRequests} loadPage={(limit,offset)=>followApi.getRequests(limit,offset)} onPage={rows=>setFollowRequests(previous=>[...previous,...rows])} label="Load more requests" />
+      </section>}
+        <div className="profile-feeds">
+          <button onClick={()=>onNavigate('home',{tab:'local'})}>Local <ArrowUpRight size={14}/></button>
+          <button onClick={()=>onNavigate('home',{tab:'federated'})}>Federated <ArrowUpRight size={14}/></button>
+        </div>
+        </aside>
+        <section className="profile-body" aria-label="Profile activity">
+
         <div className="profile-tabs">
           <button
             className={`tab-button ${activeTab === 'posts' ? 'active' : ''}`}
@@ -568,7 +518,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
           >
             Following
           </button>
-          {!viewingUserId && (
+          {ownProfile && (
             <button
               className={`tab-button ${activeTab === 'circle' ? 'active' : ''}`}
               onClick={() => setActiveTab('circle')}
@@ -578,11 +528,11 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
           )}
         </div>
 
-        {/* Posts Tab */}
+        <div className="profile-stream" key={activeTab}>
         {activeTab === 'posts' && (
           <div className="profile-posts-list">
             {userPosts.length === 0 ? (
-              <div style={{ textAlign: 'center', color: '#666', padding: '32px' }}>
+              <div style={{ textAlign: 'center', color: 'var(--muted)', padding: '32px' }}>
                 No posts yet
               </div>
             ) : (
@@ -594,10 +544,12 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
                   style={{ cursor: 'pointer' }}
                 >
                   <div className="post-badges">
+                    <ProtectedImage avatarName={profile.username} src={resolveURL(profile.avatar)} alt="" className="profile-byline"/>
+                    <strong>{profile.displayName}</strong>
                     {post.is_remote ? (
                       <span className="federated-badge" title="This post is from a remote federated instance">Remote</span>
                     ) : (
-                      <span className="local-badge" title="This post is from your local instance (localhost)">Local</span>
+                      <span className="local-badge" title="This post is from your local instance">Local</span>
                     )}
                     {post.visibility === 'followers' && (
                       <span className="followers-badge" title="Only followers can see this post">Followers Only</span>
@@ -612,7 +564,11 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
                   {post.media?.map((file,i) => (
                     <ProtectedImage key={i} src={file.media_url} className="profile-post-media" alt={file.alt_text || 'Post attachment'} loading="lazy" />
                   ))}
-                  <div className="post-timestamp">{formatTimestamp(post.created_at)}</div>
+                  <button className="profile-thread" aria-label="Open thread">
+                    <MessageCircle size={15}/> {post.total_reply_count ?? post.direct_reply_count ?? 0}
+                    <Heart size={15}/> {post.like_count ?? post.likes_count ?? 0}
+                    <time>{formatTimestamp(post.created_at)}</time>
+                  </button>
                   <TopReply postId={post.id} count={post.total_reply_count ?? post.direct_reply_count} onNavigate={onNavigate}/>
                 </div>
               ))
@@ -625,9 +581,9 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
         {activeTab === 'followers' && (
           <div className="profile-list">
             {isLoadingFollows ? (
-              <div style={{ textAlign: 'center', color: '#666', padding: '24px' }}>Loading followers...</div>
+              <div style={{ textAlign: 'center', color: 'var(--muted)', padding: '24px' }}>Loading followers...</div>
             ) : followersList.length === 0 ? (
-              <div style={{ textAlign: 'center', color: '#666', padding: '24px' }}>No followers yet</div>
+              <div style={{ textAlign: 'center', color: 'var(--muted)', padding: '24px' }}>No followers yet</div>
             ) : (
               followersList.map((user) => (
                 <div className="list-item" key={`follower-${user.id}`}>
@@ -649,9 +605,9 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
         {activeTab === 'following' && (
           <div className="profile-list">
             {isLoadingFollows ? (
-              <div style={{ textAlign: 'center', color: '#666', padding: '24px' }}>Loading following...</div>
+              <div style={{ textAlign: 'center', color: 'var(--muted)', padding: '24px' }}>Loading following...</div>
             ) : followingList.length === 0 ? (
-              <div style={{ textAlign: 'center', color: '#666', padding: '24px' }}>Not following anyone yet</div>
+              <div style={{ textAlign: 'center', color: 'var(--muted)', padding: '24px' }}>Not following anyone yet</div>
             ) : (
               followingList.map((user) => (
                 <div className="list-item" key={`following-${user.id}`}>
@@ -662,7 +618,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
                     <div className="follower-name">@{user.username}@{user.instance_domain || 'local'}</div>
                     <div className="follower-status">{user.display_name || user.username}</div>
                   </div>
-                  {!viewingUserId && (
+                  {ownProfile && (
                     <button className="unfollow-button" onClick={() => handleUnfollowFromFollowing(user.id)}>Unfollow</button>
                   )}
                 </div>
@@ -672,17 +628,17 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
         )}
 
         {activeTab === 'following' && <PageMore limit={50} items={followingList} loadPage={(limit,offset)=>followApi.getFollowing(profileTargetId || userData.id,limit,offset)} onPage={rows=>setFollowingList(previous=>[...previous,...rows])} label="Load more following" />}
-        {activeTab === 'circle' && <PageMore items={circleMembers} loadPage={(limit,offset)=>circleApi.getCircle(limit,offset)} onPage={rows=>setCircleMembers(previous=>[...previous,...rows])} label="Load more circle members" />}
+        {ownProfile && activeTab === 'circle' && <PageMore items={circleMembers} loadPage={(limit,offset)=>circleApi.getCircle(limit,offset)} onPage={rows=>setCircleMembers(previous=>[...previous,...rows])} label="Load more circle members" />}
         {/* My Circle Tab — own profile only */}
-        {activeTab === 'circle' && !viewingUserId && (
+        {activeTab === 'circle' && ownProfile && (
           <div className="profile-list">
             {isLoadingCircle ? (
-              <div style={{ textAlign: 'center', color: '#666', padding: '24px' }}>Loading circle...</div>
+              <div style={{ textAlign: 'center', color: 'var(--muted)', padding: '24px' }}>Loading circle...</div>
             ) : circleMembers.length === 0 ? (
-              <div style={{ textAlign: 'center', color: '#666', padding: '24px' }}>
+              <div style={{ textAlign: 'center', color: 'var(--muted)', padding: '24px' }}>
                 <div style={{ marginBottom: '12px', display: 'flex', justifyContent: 'center' }}><LockIcon size={32} /></div>
                 <div>Your circle is empty.</div>
-                <div style={{ fontSize: '13px', marginTop: '8px', color: '#555' }}>
+                <div style={{ fontSize: '13px', marginTop: '8px', color: 'var(--muted)' }}>
                   Visit someone's profile and click "+ Circle" to add them.
                 </div>
               </div>
@@ -699,7 +655,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
                   <button
                     className="unfollow-button"
                     onClick={() => handleRemoveFromMyCircle(user.id)}
-                    style={{ background: 'rgba(255,107,107,0.1)', borderColor: '#ff6b6b', color: '#ff6b6b' }}
+
                   >
                     Remove
                   </button>
@@ -708,7 +664,9 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
             )}
           </div>
         )}
-      </div>
+        </div>
+        </section>
+      </main>
     </div>
   );
 }

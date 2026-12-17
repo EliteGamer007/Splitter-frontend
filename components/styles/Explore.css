@@ -36,3 +36,12 @@
   .explore-aside section { display: none; }
   .public-post header { flex-wrap: wrap; }
 }
+
+.public-shell .explore :is(.public-post,.explore-profile) { overflow-wrap:anywhere; }
+.public-shell .explore .public-post { border-radius:16px; }
+.public-shell .explore .public-post footer a { border-radius:18px; padding:5px 8px; }
+.public-shell .explore .public-post footer a:hover { background:color-mix(in srgb,var(--link) 9%,var(--paper)); }
+@media(prefers-reduced-motion:no-preference) {
+  .public-shell .explore .public-post { animation:split-enter .27s ease-out; }
+  .public-shell .explore a { transition:background .16s,color .16s; }
+}

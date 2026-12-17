@@ -6,7 +6,7 @@ import { encryptedPayload } from '@/lib/encryptedMessages';
 
 
 import { useState, useEffect, useRef } from 'react';
-import { useTheme } from '@/components/ui/theme-provider';
+import SectionHeader from '@/components/ui/SectionHeader';
 import '../styles/DMPage.css';
 import { messageApi, searchApi, userApi, federationApi, getCurrentInstance, resolveMediaUrl } from '@/lib/api';
 import {
@@ -16,13 +16,12 @@ import {
   encryptMessage,
   decryptMessage
 } from '@/lib/crypto';
-import { ArrowLeft, Moon, Sun, Lock, ShieldCheck, UserRound, PenSquare, Send, MessagesSquare, Globe, ChevronLeft } from 'lucide-react';
+import { Search, Lock, PenSquare, Send, MessagesSquare, Globe, ChevronLeft } from 'lucide-react';
 
 
 export default function DMPage({ onNavigate, userData, selectedUser }) {
-  const { theme, toggleTheme } = useTheme();
-  const isDarkMode = theme === 'dark';
   const currentInstance = getCurrentInstance();
+  const [filter,setFilter] = useState('');
   const [threads, setThreads] = useState([]);
   const [selectedThread, setSelectedThread] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -323,7 +322,8 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
 
   // Auto-scroll to bottom of messages
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView?.({ block: 'end' });
+    const area = messagesEndRef.current?.parentElement;
+    if (area) area.scrollTop = area.scrollHeight;
   }, [messages]);
 
   // Decrypt last message preview for conversation list
@@ -673,6 +673,11 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
   const peer = selectedThread && getOtherUser(selectedThread);
   const domainOf = (user) => user.domain || user.instance_domain;
   const remote = (user) => user.is_remote || (domainOf(user) && !['localhost',currentInstance.domain].includes(domainOf(user)));
+  const query = filter.trim().toLowerCase();
+  const visibleThreads = query ? threads.filter(thread=>{
+    const user = getOtherUser(thread);
+    return [user.display_name, user.username, domainOf(user)].some(value=>value?.toLowerCase().includes(query));
+  }) : threads;
   const encrypted = !legacyPlaintext && isEncryptionReady && readyThreadId === selectedThread?.id;
   const status = legacyPlaintext ? 'Plaintext on · the server can read new messages'
     : encrypted ? 'End-to-end encrypted'
@@ -683,14 +688,8 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
     }[encryptionStatus] || 'Checking encryption keys…');
 
   return (
-    <div className="dm-container">
-      <header className="dm-bar">
-        <button aria-label="Back to home" onClick={() => onNavigate('home')}><ArrowLeft size={19}/></button>
-        <h1>Messages</h1>
-        <button aria-label="Profile" onClick={() => onNavigate('profile')}><UserRound size={17}/><span>Profile</span></button>
-        <button aria-label="Security" onClick={() => onNavigate('security')}><ShieldCheck size={17}/><span>Security</span></button>
-        <button aria-label="Toggle color theme" onClick={toggleTheme}>{isDarkMode ? <Sun size={18}/> : <Moon size={18}/>}</button>
-      </header>
+    <div className="dm-container split-section">
+      <SectionHeader title="Messages" pages={['home','profile','security']} onNavigate={onNavigate}/>
 
       <div className="dm-content" data-view={showInbox || !peer ? 'list' : 'chat'}>
         <aside className="dm-sidebar">
@@ -700,6 +699,12 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
               <PenSquare size={15}/>{showNewChat ? 'Cancel' : 'New message'}
             </button>
           </div>
+          {!showNewChat && threads.length > 0 && (
+            <label className="dm-filter"><Search size={16}/>
+              <input type="search" aria-label="Filter inbox" placeholder="Filter by name or server"
+                value={filter} onChange={event=>setFilter(event.target.value)}/>
+            </label>
+          )}
           {showNewChat && (
             <div className="dm-search">
               <input autoFocus type="search" placeholder="Search by username" aria-label="Search users to message"
@@ -717,9 +722,12 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
           <div className="dm-list">
             {isLoading && !threads.length ? <p className="dm-note">Loading conversations…</p>
               : !threads.length && !loadError ? <p className="dm-note">Your inbox is empty. Choose New message to find someone.</p>
-              : threads.map(thread => {
+              : !visibleThreads.length && threads.length > 0 ?
+                <p className="dm-note">No matching conversations. <button onClick={()=>setFilter('')}>Clear filter</button></p>
+              : visibleThreads.map(thread => {
                 const user = getOtherUser(thread);
                 const last = thread.last_message;
+                const time = last?.created_at ? new Date(last.created_at) : null;
                 return (
                   <button key={thread.id} className="dm-row" aria-current={selectedThread?.id === thread.id}
                     onClick={() => openThread(thread)}>
@@ -729,7 +737,14 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
                       <small>{last?.deleted_at ? 'Message deleted' : last?.ciphertext ?
                         decryptedPreviews[thread.id] || 'Encrypted message' : last?.content || 'No messages yet'}</small>
                     </span>
-                    {thread.unread_count > 0 ? <b>{thread.unread_count}</b> : last?.ciphertext ? <Lock size={13}/> : null}
+                    <span className="dm-row-meta">
+                      {time && !isNaN(time.getTime()) && <time dateTime={time.toISOString()}>
+                        {time.toDateString() === new Date().toDateString()
+                          ? time.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})
+                          : time.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+                      </time>}
+                      {thread.unread_count > 0 ? <b>{thread.unread_count}</b> : last?.ciphertext ? <Lock size={13}/> : null}
+                    </span>
                   </button>
                 );
               })}
@@ -737,9 +752,9 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
           </div>
         </aside>
 
-        <section className="dm-chat-window">
+        <section className="dm-chat-window" aria-label="Conversation">
           {!peer ? (
-            <div className="dm-empty"><MessagesSquare size={36}/><h2>Select a conversation</h2>
+            <div className="dm-empty"><img src="/sunrise.svg" alt=""/><MessagesSquare size={30}/><h2>Select a conversation</h2>
               <p>Choose someone from your inbox or start a new message.</p></div>
           ) : (
             <>
@@ -766,7 +781,7 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
                   const date = new Date(msg.created_at);
                   const newDay = index === 0 || date.toDateString() !== new Date(messages[index-1].created_at).toDateString();
                   return (
-                    <div key={msg.id}>
+                    <div key={msg.id} className="dm-entry">
                       {newDay && <p className="dm-day">{date.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</p>}
                       <div className={'message-bubble ' + (isSent ? 'sent' : 'received')}>
                         {msg.deleted_at ? <em>{isSent ? 'You deleted this message' : 'This message was deleted'}</em>
@@ -803,7 +818,7 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
                 <div ref={messagesEndRef}/>
               </div>
 
-              <div className="dm-compose">
+              <div className="dm-compose" data-plaintext={legacyPlaintext}>
                 <label><input type="checkbox" checked={legacyPlaintext} onChange={e => setLegacyPlaintext(e.target.checked)}/>
                   Use legacy plaintext for this chat (server can read messages)</label>
                 <div>

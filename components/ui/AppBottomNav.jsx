@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { House, Search, Mail, UserRound, PenLine } from 'lucide-react';
+import { House, Compass, Mail, UserRound, PenLine, ShieldCheck } from 'lucide-react';
 
 const items = [
-  ['home', House, 'Home'], ['explore', Search, 'Explore'],
-  ['dm', Mail, 'Messages'], ['profile', UserRound, 'Profile'],
+  ['home', House, 'Home'], ['explore', Compass, 'Explore'],
+  ['dm', Mail, 'Messages'], ['security', ShieldCheck, 'Security'], ['profile', UserRound, 'Profile'],
 ];
 
 export default function AppBottomNav({ currentPage, onNavigate, hasUnread = false }) {
@@ -33,7 +33,7 @@ export default function AppBottomNav({ currentPage, onNavigate, hasUnread = fals
         height:'calc(64px + env(safe-area-inset-bottom))',paddingBottom:'env(safe-area-inset-bottom)'}}>
       {items.map(([id,Icon,label]) => (
         <button key={id} aria-current={currentPage === id ? 'page' : undefined} onClick={() => onNavigate(id)}
-          className="relative flex flex-col items-center justify-center gap-1 w-full h-full text-xs"
+          className="relative flex flex-col items-center justify-center gap-1 w-full h-full text-[11px]"
           style={{color:currentPage === id ? 'var(--accent-1)' : 'var(--text-primary)'}}>
           <Icon size={20}/>{label}
           {id === 'dm' && hasUnread && <span aria-label="Unread messages" className="absolute top-2 ml-5 w-2 h-2 rounded-full bg-orange-400"/>}
