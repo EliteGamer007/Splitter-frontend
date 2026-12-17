@@ -32,6 +32,15 @@ const getInitials = (username) => {
   return username.charAt(0).toUpperCase();
 };
 
+function ServerBadge({ uri, fallback }) {
+  let server = fallback;
+  try {
+    const parsed = new URL(uri);
+    if (['https:', 'http:'].includes(parsed.protocol)) server = parsed.host;
+  } catch { /* Older cached posts can have a domain only. */ }
+  return <span className="thread-server" title="Remote server">{server || 'Remote'}</span>;
+}
+
 // Recursive Reply Component
 const ReplyItem = ({
   reply,
@@ -45,11 +54,12 @@ const ReplyItem = ({
 }) => {
   const [replyText, setReplyText] = useState('');
   const isReplying = replyingToId === reply.id;
-  const showReplyButton = depth < 4 && userData?.id;
+  // Inbound Notes belong to the posts table, not the local parent_id tree.
+  const showReplyButton = !reply.is_remote && depth < 2 && userData?.id;
 
   const handleSubmit = async () => {
     if (!replyText.trim()) return;
-    await onSubmitReply(reply.id, replyText);
+    if (!await onSubmitReply(reply.id, replyText)) return;
     setReplyText('');
     setReplyingToId(null);
   };
@@ -69,6 +79,7 @@ const ReplyItem = ({
             <span className="reply-author-name">
               {reply.username ? `@${reply.username}` : 'Unknown'}
             </span>
+            {reply.is_remote && <ServerBadge uri={reply.author_did} />}
             <span className="reply-dot">·</span>
             <span className="reply-timestamp">
               {formatTimestamp(reply.created_at)}
@@ -148,6 +159,7 @@ export default function ThreadPage({ onNavigate, postId, postData, userData }) {
 
   const [mainReplyText, setMainReplyText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [replyingToId, setReplyingToId] = useState(null);
   const [isFetchingContext, setIsFetchingContext] = useState(false);
   const [isOffline, setIsOffline] = useState(
@@ -173,37 +185,11 @@ export default function ThreadPage({ onNavigate, postId, postData, userData }) {
   }, [postId]);
 
   const loadThreadData = async () => {
-    // If we have pre-loaded post data (remote post from federated timeline), use it directly
-    if (postData) {
-      setPost({
-        id: postData.id,
-        content: postData.content,
-        username: postData.handle?.replace('@', '') || postData.displayName || 'remote-user',
-        display_name: postData.displayName,
-        avatar_url: postData.avatar,
-        created_at: postData.createdAt,
-        image_url: postData.imageUrl,
-        like_count: postData.likes || 0,
-        repost_count: postData.boosts || 0,
-        total_reply_count: postData.replies || 0,
-        is_remote: true,
-        domain: postData.domain,
-        instance_url: postData.instanceUrl,
-      });
-
-      // Try to load local replies for this remote post (it's cached locally)
-      try {
-        const replies = await postApi.getReplies(postData.id);
-        replaceReplies(replies);
-      } catch {
-        setRepliesTree([]);
-      }
-      setIsLoading(false);
-      return;
-    }
-
+    setError(null);
+    setSubmitError('');
     if (!navigator.onLine) {
       const cached = localStorage.getItem(scopedStorageKey(`thread-${postId}`,userData?.id));
+      if (!cached) setError('This thread is unavailable offline.');
       if (cached) {
         const parsed = JSON.parse(cached);
         setPost(parsed.post || null);
@@ -214,18 +200,32 @@ export default function ThreadPage({ onNavigate, postId, postData, userData }) {
     }
     setIsLoading(true);
     try {
-      const postResult = await postApi.getPost(postId);
+      // Read the local, audience-checked copy even when arriving from the
+      // federation timeline. Its counters include visible remote Notes.
+      const [current, replies] = await Promise.all([
+        postApi.getPost(postId),
+        postApi.getReplies(postId),
+      ]);
+      const source = postData?.id === postId ? postData : null;
+      const postResult = {
+        ...current,
+        username: current.username || source?.handle?.replace('@', '') || source?.displayName,
+        image_url: current.media?.[0]?.media_url || source?.imageUrl,
+        domain: source?.domain,
+        instance_url: source?.instanceUrl,
+      };
       setPost(postResult);
-
-      const replies = await postApi.getReplies(postId);
       replaceReplies(replies);
-      localStorage.setItem(
-        scopedStorageKey(`thread-${postId}`,userData?.id),
-        JSON.stringify({
-          post: postResult,
-          replies: replies
-        })
-      );
+      const cacheKey = scopedStorageKey(`thread-${postId}`, userData?.id);
+      try {
+        // A remote Note can have a narrower audience than its root.
+        if (postResult.visibility === 'public' && !replies.some(r => r.is_remote)) {
+          localStorage.setItem(cacheKey,
+            JSON.stringify({ post: postResult, replies }));
+        } else {
+          localStorage.removeItem(cacheKey);
+        }
+      } catch { /* Full or disabled storage must not hide a loaded thread. */ }
     } catch (err) {
       setError('Failed to load thread');
     } finally {
@@ -273,18 +273,15 @@ export default function ThreadPage({ onNavigate, postId, postData, userData }) {
     }
 
     setIsSubmitting(true);
+    setSubmitError('');
     try {
       await postApi.createReply(postId, content, parentId);
-      const updatedReplies = await postApi.getReplies(postId);
-      setRepliesTree(buildReplyTree(updatedReplies));
-
-      setPost(prev => ({
-        ...prev,
-        total_reply_count: (prev.total_reply_count || 0) + 1
-      }));
-    } catch (err) {
-      console.error('Failed to create reply:', err);
-      setError('Failed to post reply. Please try again.');
+      // A saved reply must not be submitted again if the refresh fails.
+      await loadThreadData();
+      return true;
+    } catch {
+      setSubmitError('Could not send the reply. Your draft is still here.');
+      return false;
     } finally {
       setIsSubmitting(false);
     }
@@ -296,11 +293,11 @@ export default function ThreadPage({ onNavigate, postId, postData, userData }) {
       return;
     }
     if (!mainReplyText.trim()) return;
-    await handlePostReply(null, mainReplyText);
+    if (!await handlePostReply(null, mainReplyText)) return;
     setMainReplyText('');
   };
 
-  const replyCount = post?.total_reply_count || repliesTree.length || 0;
+  const replyCount = Math.max(post?.total_reply_count || 0, flatReplies.length);
 
   const handleFetchFullThreadContext = async () => {
     if (!post?.id || isFetchingContext) return;
@@ -335,7 +332,7 @@ export default function ThreadPage({ onNavigate, postId, postData, userData }) {
       </div>
 
       <div className="thread-content">
-        {hasMoreReplies && <button onClick={loadMoreReplies} disabled={isLoadingReplies}>{isLoadingReplies ? 'Loading replies…' : 'Load more replies'}</button>}
+
         {isOffline && (
           <div className="offline-banner">
             ⚠️ You are offline — viewing cached thread.
@@ -412,11 +409,7 @@ export default function ThreadPage({ onNavigate, postId, postData, userData }) {
                 </div>
               )}
 
-              {post.is_remote && post.domain && (
-                <div style={{ fontSize: '12px', color: '#888', marginTop: '8px' }}>
-                  📡 Remote post from {post.domain}
-                </div>
-              )}
+              {post.is_remote && <ServerBadge uri={post.original_post_uri} fallback={post.domain} />}
 
               <div className="root-post-stats">
                 <span className="stat-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{width:'16px',height:'16px',verticalAlign:'middle',marginRight:'4px'}}><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg> {replyCount} {replyCount === 1 ? 'Reply' : 'Replies'}</span>
@@ -456,6 +449,7 @@ export default function ThreadPage({ onNavigate, postId, postData, userData }) {
               </div>
             )}
 
+            {submitError && <p role="alert">{submitError}</p>}
             {/* Replies Section */}
             <div className="replies-section">
               <div className="replies-header">
@@ -483,6 +477,11 @@ export default function ThreadPage({ onNavigate, postId, postData, userData }) {
                     />
                   ))}
                 </div>
+              )}
+              {hasMoreReplies && (
+                <button className="retry-btn" onClick={loadMoreReplies} disabled={isLoadingReplies}>
+                  {isLoadingReplies ? 'Loading replies…' : 'Load more replies'}
+                </button>
               )}
             </div>
           </>
