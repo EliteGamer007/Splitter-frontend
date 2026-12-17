@@ -14,8 +14,8 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: '/split-mark.svg',
-        type: 'image/svg+xml',
+        url: '/splitter.png',
+        type: 'image/png',
       },
     ],
     apple: '/splitter.png',

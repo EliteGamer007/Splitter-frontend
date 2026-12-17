@@ -48,10 +48,24 @@
   background:var(--wash); color:var(--link);
 }
 .sidebar-link i,.mobile-nav-unread { width:7px; height:7px; border-radius:50%; background:var(--link); }
-.feed-person { display:grid; gap:3px; text-align:left; margin:26px 8px; padding:22px 4px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
-.feed-person small,.feed-person span { color:var(--muted); font-size:13px; }
-.feed-person span { margin-top:10px; }
-.feed-person b { color:var(--ink); font-weight:600; }
+.feed-person {
+  display:grid; gap:16px; margin-top:22px; padding:20px 10px 14px;
+  border:1px solid var(--line); background:var(--paper); border-radius:16px;
+  text-align:center; overflow-wrap:anywhere;
+}
+.feed-profile { display:grid; justify-items:center; gap:3px; min-width:0; }
+.feed-person .feed-portrait {
+  width:80px; height:80px; object-fit:cover; border-radius:50%;
+  margin-bottom:9px; font-size:28px; outline:1px solid var(--line);
+}
+.feed-profile strong { font-size:16px; line-height:1.3; }
+.feed-profile:hover strong { text-decoration:underline; }
+.feed-profile small,.feed-counts { color:var(--muted); font-size:13px; }
+.feed-counts { display:grid; grid-template-columns:1fr 1fr; }
+.feed-counts span + span { border-left:1px solid var(--line); }
+.feed-counts b { display:block; color:var(--ink); font-size:16px; font-weight:600; }
+.feed-settings { font-size:14px; padding:7px; border:1px solid var(--line); border-radius:10px; color:var(--link); }
+.feed-settings:hover { background:var(--wash); }
 .home-feed { min-width:0; }
 .home-feed .nav-center { gap:24px; padding-inline:6px; margin-bottom:16px; border-bottom:1px solid var(--line); }
 .home-feed .nav-item { font-size:15px; font-weight:550; padding:9px 3px 15px; color:var(--muted); position:relative; }
@@ -134,8 +148,6 @@
 @media(max-width:767px) {
   .home-container { --gutter:12px; --gap:10px; --columns:minmax(0,1fr); }
   .home-container .home-nav { grid-template-columns:1fr auto; height:auto; padding-block:10px; }
-  .feed-brand { font-size:20px; }
-  .feed-brand img { width:30px; }
   .feed-tools { grid-area:1/2; }
   .home-nav .nav-search-wrap { grid-column:1/-1; }
   .home-nav .nav-search { padding-block:8px; }
@@ -469,7 +481,7 @@
   .home-feed .nav-center { margin-bottom:6px; }
   .empty-stories.stories-bar { margin-bottom:6px; }
   .home-feed .composer-textarea { margin-block:9px; min-height:58px; padding:8px 10px; line-height:20px; }
-  .home-feed .composer-header .account-face { width:30px; height:30px; }
+  .home-feed .composer-header .account-face { width:46px; height:46px; }
   .home-feed .composer-actions { width:auto; gap:3px; }
   .home-feed .composer-actions .composer-btn-media { padding:8px; }
   .home-feed .composer-actions .composer-btn-media span { display:none; }

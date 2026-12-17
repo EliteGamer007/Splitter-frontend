@@ -30,14 +30,14 @@
 .public-shell .public-action { display: inline-flex; padding: 15px 22px; gap: 22px; font-size: 16px; background: var(--action); color: var(--on-action); }
 .public-shell .public-action:hover { color: var(--on-action); filter: brightness(.92); }
 .public-bar { gap: 26px; min-height: 84px; border-bottom: 1px solid var(--rule); }
-.public-bar .public-brand { margin-right: auto; font-size: 21px; font-weight: 750; letter-spacing: -.045em; gap: 9px; }
+.public-bar .public-brand { margin-right: auto; }
 
 
 .public-footer { margin-top: auto; padding-block: 28px; color: var(--quiet); gap: 22px; font-size: 14px; }
 .public-footer span { margin-right: auto; font-weight: 650; }
 .welcome-grid { display: grid; grid-template-columns: 1fr 48%; gap: 5%; align-items: center; padding-block: clamp(46px,7vw,96px); }
 .welcome-intro h1 { font-size: clamp(44px,6.1vw,82px); letter-spacing: -.06em; font-weight: 650; line-height: 1.05; }
-.welcome-intro h1 em { font: italic 1.09em/1.03 Georgia,serif; color: var(--link); letter-spacing: -.055em; }
+.welcome-intro h1 em { display: block; font: italic 1.09em/1.03 Georgia,serif; color: var(--link); letter-spacing: -.055em; }
 .welcome-intro p { max-width: 405px; margin: 26px 0 32px; color: var(--quiet); font-size: clamp(17px,1.55vw,20px); line-height: 1.6; }
 .welcome-intro small { display: block; color: var(--quiet); margin-top: 12px; }
 .example { border-radius: 20px; border: 1px solid var(--rule); overflow: hidden; background: var(--paper); box-shadow: 0 12px 35px #17172809; }
@@ -85,8 +85,6 @@
   .welcome-guide h2 { margin-block: 6px; }
   .public-footer { gap: 14px; }
   .public-shell .public-outline { padding-inline: 10px; }
-  .public-bar .public-brand { font-size: 19px; }
-  .public-bar .public-brand img { width: 28px; }
   .public-bar button, .public-footer a { font-size: 13px; }
 }
 @media (max-width: 430px) {
@@ -100,7 +98,6 @@
 @media (max-width: 365px) {
   .example-controls { gap:2px; }
 
-  .public-bar .public-brand img { width: 24px; }
   .public-footer span { display:none; }
   .public-bar button { font-size: 12px; }
 }

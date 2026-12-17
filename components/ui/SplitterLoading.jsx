@@ -1,4 +1,5 @@
 'use client';
+import SplitterLogo from '@/components/ui/SplitterLogo';
 import { useEffect, useState } from 'react';
 import '../styles/SplitterLoading.css';
 
@@ -14,7 +15,7 @@ export function SplitterLoading({onCancel}) {
   },[]);
   return <main className="split-loading">
     <div className="split-wait">
-      <div className="split-sign"><img src="/split-mark.svg" alt="" width="44" height="44"/>Splitter</div>
+      <div className="split-sign" role="img" aria-label="Splitter"><SplitterLogo/></div>
       <div className="split-crossing"><img src="/sunrise.svg" alt="" width="500" height="112"/><Crossing/></div>
       <p role="status">{slow ? 'Your server is waking up. This can take a minute.' : 'Connecting to your server…'}</p>
       <button onClick={onCancel}>Cancel</button>

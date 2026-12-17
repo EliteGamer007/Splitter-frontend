@@ -130,3 +130,29 @@ test('top reply is lazy, public, bounded and opens its conversation', async ({pa
   await expect(page.getByText('I will bring coffee')).toBeVisible();
   await expect(preview).toHaveCount(0);
 });
+
+test('the signed-in feed keeps the original wordmark and account photo',async ({page,isMobile})=>{
+  await page.addInitScript(()=>localStorage.setItem('jwt_token','fixture'));
+  await page.route('**/uploads/avatar.jpg',route=>route.fulfill({path:'public/placeholder-user.jpg',contentType:'image/jpeg'}));
+  await page.route('**/api/v1/**',route=>{
+    const path = new URL(route.request().url()).pathname;
+    const json = path.endsWith('/users/me') ? {
+      id:'me', username:'alex', display_name:'Alex Chen', avatar_url:'/uploads/avatar.jpg',
+      instance_domain:'splitter-1'
+    } : path.endsWith('/users/me/stats') ? {followers:42,following:36}
+      : path.endsWith('/messages/threads') ? {threads:[]} : [];
+    return route.fulfill({json});
+  });
+  await page.goto('/?page=home');
+  await expect(page.locator('.feed-brand img')).toHaveAttribute('src','/logo.png');
+  const photo=page.locator(isMobile?'.composer-header img.account-face':'img.feed-portrait');
+  await expect(photo).toBeVisible();
+  await expect.poll(()=>photo.evaluate(img=>img.clientWidth)).toBeGreaterThanOrEqual(isMobile?44:72);
+  if (!isMobile) {
+    const card=page.getByRole('region',{name:'Your profile'});
+    await expect(card).toContainText('@alex@splitter-1');
+    await expect(card).toContainText('42 Followers');
+    await expect(card).toContainText('36 Following');
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

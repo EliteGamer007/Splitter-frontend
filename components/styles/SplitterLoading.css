@@ -1,6 +1,7 @@
 .split-loading { min-height:100vh; min-height:100dvh; display:grid; place-items:center; background:var(--bg-primary); color:var(--text-primary); }
 .split-wait { width:min(420px,84vw); text-align:center; }
-.split-sign { display:flex; align-items:center; justify-content:center; gap:12px; font-size:32px; font-weight:680; letter-spacing:-.06em; }
+.split-sign { display:flex; justify-content:center; }
+.split-sign .splitter-logo { width:min(184px,60%); }
 .split-crossing { position:relative; margin:30px 0 24px; }
 .split-crossing img { width:100%; border-radius:16px; }
 .crossing { display:flex; align-items:center; justify-content:center; gap:3px; }

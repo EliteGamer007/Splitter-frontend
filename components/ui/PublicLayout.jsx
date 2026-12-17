@@ -1,3 +1,4 @@
+import SplitterLogo from '@/components/ui/SplitterLogo';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '@/components/ui/theme-provider';
 import '../styles/Public.css';
@@ -6,8 +7,8 @@ export function PublicHeader({onNavigate, isAuthenticated}) {
   const {theme, toggleTheme} = useTheme();
   return (
     <header className="public-wrap public-bar">
-      <button className="public-brand" onClick={()=>onNavigate(isAuthenticated ? 'home' : 'landing')}>
-        <img src="/split-mark.svg" alt="Logo" width="34" height="34"/>Splitter
+      <button className="public-brand" aria-label="Splitter home" onClick={()=>onNavigate(isAuthenticated ? 'home' : 'landing')}>
+        <SplitterLogo/>
       </button>
       <button className="public-servers" onClick={()=>onNavigate('instances')}>Servers</button>
       <button className="public-icon" aria-label="Toggle color theme" onClick={toggleTheme}>

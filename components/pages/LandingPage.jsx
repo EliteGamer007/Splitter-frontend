@@ -53,8 +53,8 @@ export default function LandingPage(props) {
       <main className="public-wrap">
         <div className="welcome-grid">
           <div className="welcome-intro">
-            <h1>Two servers.<br/><em>One thread.</em></h1>
-            <p>Choose a home server. Follow friends on other servers, share a photo and keep the whole conversation in one place.</p>
+            <h1>Welcome to <em>Splitter</em></h1>
+            <p>Splitter is a social network where you can follow people, share posts and reply across independently run servers.</p>
             <a className="public-action" href="?page=explore" onClick={e=>{
               if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
                 e.preventDefault();

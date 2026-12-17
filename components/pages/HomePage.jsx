@@ -1,4 +1,5 @@
 'use client';
+import SplitterLogo from '@/components/ui/SplitterLogo';
 import TopReply from '@/components/ui/TopReply';
 import { FeedLoading } from '@/components/ui/SplitterLoading';
 import { Sun, Moon, Pencil, Trash2, House, Compass, UserRound, Mail, ShieldCheck, LogOut, Search, RefreshCw, Hash, ArrowUpRight, MessageCircle, Repeat2, Heart, Ellipsis, ImagePlus, Link2, Check } from 'lucide-react';
@@ -274,11 +275,8 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
         // Fetch and update follower/following counts
         try {
           const stats = await followApi.getFollowStats(userData.id);
-          if (updateUserData) {
-            updateUserData({
-              followers: stats.followers || 0,
-              following: stats.following || 0
-            });
+          if (updateUserData && Number.isInteger(stats?.followers) && Number.isInteger(stats?.following)) {
+            updateUserData({followers: stats.followers, following: stats.following});
           }
         } catch (statsErr) {
           console.error('Failed to load follow stats:', statsErr);
@@ -878,8 +876,8 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
 
       {/* Top Navigation */}
       <nav className="home-nav">
-        <button className="feed-brand" onClick={()=>onNavigate('home')}>
-          <img src="/split-mark.svg" width="34" height="34" alt=""/>Splitter
+        <button className="feed-brand" aria-label="Splitter home" onClick={()=>onNavigate('home')}>
+          <SplitterLogo/>
         </button>
           <div className="nav-search-wrap" onKeyDown={e=>{if (e.key === "Escape") setShowSearchResults(false);}} onBlur={event=>{if (!event.currentTarget.contains(event.relatedTarget)) setShowSearchResults(false);}}>
             <Search size={17} aria-hidden="true"/>
@@ -958,11 +956,19 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
             <button className="sidebar-link" onClick={()=>onNavigate('profile')}><UserRound/>Profile</button>
             <button className="sidebar-link security-btn" onClick={()=>onNavigate('security')}><ShieldCheck/>Security</button>
           </nav>
-          <button className="feed-person" onClick={()=>onNavigate('profile')}>
-            <strong>{userData.displayName || userData.username}</strong>
-            <small>@{userData.username}@{userData.server}</small>
-            <span><b>{userData.following || 0}</b> Following &nbsp; <b>{userData.followers || 0}</b> Followers</span>
-          </button>
+          <section className="feed-person" aria-label="Your profile">
+            <button className="feed-profile" onClick={()=>onNavigate('profile')}>
+              <ProtectedImage avatarName={userData.username} src={resolveAssetURL(userData.avatar,userData.server)}
+                alt="Your avatar" className="feed-portrait"/>
+              <strong>{userData.displayName || userData.username}</strong>
+              <small>@{userData.username}@{userData.server}</small>
+            </button>
+            <div className="feed-counts">
+              <span><b>{userData.following || 0}</b> Following</span>
+              <span><b>{userData.followers || 0}</b> Followers</span>
+            </div>
+            <button className="feed-settings" onClick={()=>onNavigate('security')}>Settings</button>
+          </section>
         </aside>
         <main className="home-feed">
         <div className="nav-center">
