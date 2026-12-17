@@ -64,10 +64,13 @@ export default function FederationExample() {
               <input aria-label="Bob’s sample reply" maxLength={60} autoComplete="off"
                 placeholder="Write a reply…" value={draft} onFocus={()=>setPlaying(false)}
                 onChange={event=>{setPlaying(false);setDraft(event.target.value);}}
-                onKeyDown={event=>{if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                onKeyDown={event=>{
+                  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                  // Moving focus must not also activate the next delivery button.
+                  event.preventDefault();
                   jump(2);
                   next.current?.focus();
-                }}}/>
+                }}/>
             ) : (
               <p key={step === 0 ? 'follow' : 'reply'} className="demo-note">
                 {step === 0 ? 'Following Alice' : draft.trim() || sampleReply}
