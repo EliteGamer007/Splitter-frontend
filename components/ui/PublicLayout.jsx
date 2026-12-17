@@ -7,7 +7,7 @@ export function PublicHeader({onNavigate, isAuthenticated}) {
   return (
     <header className="public-wrap public-bar">
       <button className="public-brand" onClick={()=>onNavigate(isAuthenticated ? 'home' : 'landing')}>
-        <img src="/logo.png" alt="Logo" width="60" height="40"/>Splitter
+        <img src="/split-mark.svg" alt="Logo" width="34" height="34"/>Splitter
       </button>
       <button className="public-servers" onClick={()=>onNavigate('instances')}>Servers</button>
       <button className="public-icon" aria-label="Toggle color theme" onClick={toggleTheme}>

@@ -173,10 +173,10 @@ export default function StoriesBar({ currentUser }) {
 
     return (
         <>
-            <div className="stories-bar">
+            <div className={storyUsers.length ? "stories-bar" : "stories-bar empty-stories"}>
                 <div className="stories-scroll" ref={scrollRef}>
                     {/* Add Story Button */}
-                    <div className="story-item" onClick={handleAddStory} style={{ cursor: 'pointer' }}>
+                    <button type="button" className="story-item" disabled={isUploading} onClick={handleAddStory} style={{ cursor: 'pointer' }}>
                         <div className="story-ring story-add">
                             <div className="story-avatar-inner">
                                 <ProtectedImage avatarName={currentUser?.username} src={resolveMediaUrl(currentUser?.avatar)} alt="Your avatar" className="story-avatar-img"/>
@@ -189,8 +189,8 @@ export default function StoriesBar({ currentUser }) {
                                 </div>
                             </div>
                         </div>
-                        <span className="story-username">Your Story</span>
-                    </div>
+                        <span className="story-username">{isUploading ? "Uploading…" : storyUsers.length ? "Your Story" : "+ Add a story"}</span>
+                    </button>
 
           {moreStories && <button onClick={loadMoreStories} disabled={isLoading}>More stories</button>}
           {/* Story User Circles */}

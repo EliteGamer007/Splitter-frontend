@@ -37,6 +37,11 @@ test.describe('Disposable local API browser verification',()=>{
   await page.locator('textarea.reply-textarea').fill('Local browser reply');await page.getByRole('button',{name:'Reply',exact:true}).click();await expect(page.getByText('Local browser reply',{exact:true})).toBeVisible();await page.reload();await expect(page.getByText('Local browser reply',{exact:true})).toBeVisible();await page.screenshot({path:`${artifact}/thread.png`,fullPage:true});
   await request.delete(`${api}/users/${b.user.id}/follow`,{headers:{Authorization:`Bearer ${a.token}`}});
   expect((await request.put(`${api}/users/me`,{headers:{Authorization:`Bearer ${b.token}`},data:{display_name:b.username,bio:'Local QA',account_locked:true,message_privacy:'everyone',default_visibility:'followers'}})).ok()).toBe(true);
+  await page.goto('/?page=home&tab=local');
+  const card = page.locator('article').filter({hasText:content});
+  await expect(card.locator('.top-reply')).toContainText('Local browser reply');
+  await card.getByRole('button',{name:'Open conversation'}).click();
+  await expect(page.locator('.reply-body').filter({hasText:'Local browser reply'})).toBeVisible();
   await page.goto(`/?page=profile&userId=${b.user.id}`);await page.getByRole('button',{name:'Follow',exact:true}).click();await expect(page.getByRole('button',{name:'Request pending',exact:true})).toBeVisible();
   const bc=await browser.newContext({viewport:page.viewportSize()!});const bp=await bc.newPage();await install(bp,b);await bp.goto('http://127.0.0.1:3017/?page=profile');await expect(bp.getByRole('heading',{name:'Follow requests'})).toBeVisible();await bp.getByRole('button',{name:'Accept',exact:true}).click();await expect(bp.getByText('No pending requests')).toBeVisible();await bc.close();
   expect((await request.post(`${api}/messages/conversation/${b.user.id}`,{headers:{Authorization:`Bearer ${a.token}`}})).ok()).toBe(true);

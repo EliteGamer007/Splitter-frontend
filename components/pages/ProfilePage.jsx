@@ -1,4 +1,6 @@
 'use client';
+import TopReply from '@/components/ui/TopReply';
+import { FeedLoading } from '@/components/ui/SplitterLoading';
 import { Sun, Moon } from 'lucide-react';
 import PageMore from '@/components/ui/PageMore';
 import ProtectedImage from '@/components/ui/ProtectedImage';
@@ -375,16 +377,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
 
   if (profileError) return <main className="profile-container"><p role="alert">{profileError}</p><button onClick={() => onNavigate('home')}>Return home</button></main>;
 
-  if (isLoadingProfile) {
-    return (
-      <div className="profile-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
-        <div style={{ textAlign: 'center', color: '#00d9ff' }}>
-          <div style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-          <div>Loading profile...</div>
-        </div>
-      </div>
-    );
-  }
+  if (isLoadingProfile) return <div className="profile-container"><FeedLoading text="Loading profile…"/></div>;
 
   return (
     <div className="profile-container">
@@ -620,6 +613,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
                     <ProtectedImage key={i} src={file.media_url} className="profile-post-media" alt={file.alt_text || 'Post attachment'} loading="lazy" />
                   ))}
                   <div className="post-timestamp">{formatTimestamp(post.created_at)}</div>
+                  <TopReply postId={post.id} count={post.total_reply_count ?? post.direct_reply_count} onNavigate={onNavigate}/>
                 </div>
               ))
             )}

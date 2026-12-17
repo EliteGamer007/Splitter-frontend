@@ -165,7 +165,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent-1), var(--accent-magenta, #ff44ff));
+  background: var(--accent-1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -234,7 +234,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent-1), var(--accent-magenta, #ff44ff));
+  background: var(--accent-1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -372,7 +372,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent-magenta, #ff44ff), var(--accent-1));
+  background: var(--accent-1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -609,3 +609,21 @@
 }
 .reply-header { flex-wrap: wrap; }
 .reply-author-name, .reply-body, .root-post-name { overflow-wrap: anywhere; }
+
+.thread-container { --accent-1:#096c67; --text-muted:color-mix(in srgb,var(--text-primary) 70%,var(--bg-primary)); }
+[data-theme=dark] .thread-container { --accent-1:#8de2cf; --bg-secondary:#191c2b; --bg-primary:#10121e; }
+.thread-container .thread-content { max-width:710px; }
+.thread-container :is(.nav-back-btn,.thread-likes,.action-button,.stat-item) { display:inline-flex; align-items:center; gap:6px; }
+.thread-likes { margin-left:auto; color:var(--text-muted); }
+.thread-container .root-post-avatar { background:#c4ece2; color:#105955; }
+.thread-container .reply-avatar { background:#ffdbc2; color:#7e3924; }
+.thread-container .composer-avatar { background:var(--accent-1); color:var(--btn-text); }
+.thread-container .root-post-card { margin-bottom:14px; }
+.thread-container .reply-header { flex-wrap:wrap; overflow-wrap:anywhere; }
+.thread-container .reply-body { font-size:15px; overflow-wrap:anywhere; }
+.thread-container .root-post-body { font-size:17px; }
+.thread-container .reply-btn-submit { color:var(--btn-text); background:var(--accent-1); border-radius:22px; }
+.thread-container .replies-header { font-size:16px; letter-spacing:normal; text-transform:none; color:var(--text-primary); }
+
+.thread-container .root-post-stats .stat-item { flex-direction:row; padding:2px 0; background:none; }
+.thread-container .main-reply-composer { border:1px solid var(--border-color); border-radius:14px; }

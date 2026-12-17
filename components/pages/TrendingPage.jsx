@@ -1,4 +1,5 @@
 'use client';
+import { FeedLoading } from '@/components/ui/SplitterLoading';
 
 import React, { useState, useEffect } from 'react';
 import { hashtagApi } from '@/lib/api';
@@ -73,10 +74,7 @@ export default function TrendingPage({ onNavigate }) {
       <h2 style={{ padding: '0 24px', marginTop: '16px', fontSize: '18px', color: 'var(--text-secondary, #aaa)' }}>Trending Now</h2>
 
       {loading && (
-        <div className="trending-loading">
-          <div className="trending-spinner"></div>
-          <p>Loading trending hashtags...</p>
-        </div>
+        <FeedLoading text="Loading topics…"/>
       )}
 
       {error && (

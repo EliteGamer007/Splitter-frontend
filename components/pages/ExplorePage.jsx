@@ -1,4 +1,6 @@
 'use client';
+import TopReply from '@/components/ui/TopReply';
+import { FeedLoading } from '@/components/ui/SplitterLoading';
 
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Heart, MessageCircle, Repeat2, Search } from 'lucide-react';
@@ -48,6 +50,7 @@ function PublicPost({post, navigate, inThread, parentName}) {
           <MessageCircle size={15}/>{count ? count + (count === 1 ? ' reply' : ' replies') : 'View thread'}<ArrowRight size={14}/>
         </ExploreLink>
       </footer>}
+      {!inThread && <TopReply postId={post.id} count={count} anonymous onNavigate={navigate}/>}
     </article>
   );
 }
@@ -115,9 +118,7 @@ export default function ExplorePage(props) {
           </>}
           {rows.map(row=><PublicPost key={row.id} post={row} navigate={onNavigate} inThread={!!postId}
             parentName={row.parent_id && rows.find(r=>r.id === row.parent_id)?.username}/>)}
-          {loading ? <div className="explore-state" role="status">
-            {slow ? 'This server is waking up. It may take about a minute.' : 'Loading ' + (postId ? 'conversation' : 'public posts') + '…'}
-          </div> : error ? <div className="explore-state" role="alert">{error}
+          {loading ? <FeedLoading compact={offset > 0} text={slow ? 'This server is waking up. It may take about a minute.' : postId ? 'Loading conversation…' : 'Loading public posts…'}/> : error ? <div className="explore-state" role="alert">{error}
             <button className="public-outline" onClick={()=>setAttempt(attempt+1)}>Try again</button>
           </div> : <>
             {!rows.length && <p className="explore-state">{postId ? 'No replies yet.' : 'No public posts here yet.'}</p>}
@@ -142,6 +143,7 @@ export default function ExplorePage(props) {
           <section>
             <h2>Browsing {instance.domain}</h2>
             <p>Open a name to see someone’s public posts. Select a hashtag to browse that topic.</p>
+            {isAuthenticated && <button onClick={()=>onNavigate('trending')}>Trending topics <ArrowRight size={15}/></button>}
             <button onClick={()=>onNavigate(isAuthenticated ? 'home' : 'landing')}>{isAuthenticated ? 'My feed' : 'How Splitter works'} <ArrowRight size={15}/></button>
           </section>
         </aside>

@@ -1,0 +1,24 @@
+.split-loading { min-height:100vh; min-height:100dvh; display:grid; place-items:center; background:var(--bg-primary); color:var(--text-primary); }
+.split-wait { width:min(420px,84vw); text-align:center; }
+.split-sign { display:flex; align-items:center; justify-content:center; gap:12px; font-size:32px; font-weight:680; letter-spacing:-.06em; }
+.split-crossing { position:relative; margin:30px 0 24px; }
+.split-crossing img { width:100%; border-radius:16px; }
+.crossing { display:flex; align-items:center; justify-content:center; gap:3px; }
+.crossing i { width:6px; height:6px; border-radius:50%; background:currentColor; animation:signal-pulse 1.4s ease-in-out infinite; }
+.crossing i:nth-child(2) {animation-delay:.18s}
+.crossing i:nth-child(3) {animation-delay:.36s}
+.split-crossing .crossing { position:absolute; top:59%; left:12%; color:#fff8ca; animation:cross-town 3.6s linear infinite; }
+.split-wait p { font-size:15px; }
+.split-wait button { padding:8px 16px; font-size:14px; border:1px solid var(--border-color); border-radius:20px; margin-top:20px; }
+.feed-wait { width:min(100%,660px); margin:0 auto; padding:20px; color:var(--text-primary); }
+.feed-wait-label { display:flex; align-items:center; justify-content:center; gap:14px; font-size:14px; }
+.feed-wait .crossing { color:var(--link,var(--accent-1)); }
+.post-outline { display:flex; gap:14px; padding:26px 0; animation:signal-pulse 2.2s ease-in-out infinite; }
+.post-outline div { flex:1; }
+.post-outline i { display:block; border-radius:9px; height:12px; margin:6px 0 13px; background:color-mix(in srgb,currentColor 10%,transparent); }
+.post-outline > i { border-radius:50%; height:40px; width:40px; margin:0; }
+.post-outline div i:first-child { width:35%; margin-bottom:20px; }
+.post-outline div i:last-child { width:73%; }
+@keyframes signal-pulse { 50% { opacity:.38; } }
+@keyframes cross-town { 0% {left:10%;opacity:0} 12%,80% {opacity:1} 100% {left:85%;opacity:0} }
+@media(prefers-reduced-motion:reduce) { .split-crossing .crossing,.crossing i,.post-outline { animation:none; } }
