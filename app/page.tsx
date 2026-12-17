@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { SplitterLoading } from '@/components/ui/SplitterLoading';
 import ExplorePage from '@/components/pages/ExplorePage';
 import LandingPage from '@/components/pages/LandingPage';
 import InstancePage from '@/components/pages/InstancePage';
@@ -242,16 +243,11 @@ export default function App() {
     hasUnreadMessages
   };
 
-  if (isLoading) {
-    return (
-      <div className={`min-h-screen flex items-center justify-center bg-background text-foreground`}>
-        <div className="text-center">
-          <div className="text-4xl mb-4">🌐</div>
-          <p>Connecting to Splitter. A sleeping instance may take a moment.</p><button onClick={() => {cancelPendingRequests();setIsLoading(false);setCurrentPage('login');}}>Cancel</button>
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return <SplitterLoading onCancel={() => {
+    cancelPendingRequests();
+    setIsLoading(false);
+    setCurrentPage('login');
+  }}/>;
 
   return (
     <div className={`min-h-screen bg-background text-foreground ${isAuthenticated && !['dm','explore','landing'].includes(displayPage) ? 'pb-[70px] md:pb-0' : ''}`}>

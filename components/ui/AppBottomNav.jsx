@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { House, Search, Mail, UserRound, PenLine } from 'lucide-react';
 
 const items = [
-  ['home', House, 'Home'], ['trending', Search, 'Explore'],
+  ['home', House, 'Home'], ['explore', Search, 'Explore'],
   ['dm', Mail, 'Messages'], ['profile', UserRound, 'Profile'],
 ];
 

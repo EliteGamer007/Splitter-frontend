@@ -1,5 +1,8 @@
 'use client';
-import { Sun, Moon, Pencil, Trash2 } from 'lucide-react';
+import SplitterLogo from '@/components/ui/SplitterLogo';
+import TopReply from '@/components/ui/TopReply';
+import { FeedLoading } from '@/components/ui/SplitterLoading';
+import { Sun, Moon, Pencil, Trash2, House, Compass, UserRound, Mail, ShieldCheck, LogOut, Search, RefreshCw, Hash, ArrowUpRight, MessageCircle, Repeat2, Heart, Ellipsis, ImagePlus, Link2, Check } from 'lucide-react';
 import ProtectedImage from '@/components/ui/ProtectedImage';
 import { scopedStorageKey } from '@/lib/browserState';
 
@@ -71,6 +74,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
   const [newPostVisibility, setNewPostVisibility] = useState(userData?.default_visibility || 'public');
   const [newPostExpiryMinutes, setNewPostExpiryMinutes] = useState('0');
   const [feedOffset,setFeedOffset] = useState(0);
+  const [refreshCount,setRefreshCount] = useState(0);
   const [hasMoreFeed,setHasMoreFeed] = useState(false);
   const [posts, setPosts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -78,12 +82,25 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
   const [error, setError] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
+  const [copied,setCopied] = useState('');
+  const copyLink = async (post) => {
+    const url = new URL(location.pathname,location.origin);
+    url.searchParams.set('page', post.visibility === 'public' ? 'explore' : 'thread');
+    url.searchParams.set('postId', post.id);
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setCopied(post.id);
+      setTimeout(()=>setCopied(prev=>prev===post.id ? '' : prev),2000);
+    } catch {
+      window.prompt('Copy this post link', url.href);
+    }
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [externalHandleSuggestion, setExternalHandleSuggestion] = useState('');
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
+
   const [hashtagSearchResults, setHashtagSearchResults] = useState([]);
   const [trendingHashtags, setTrendingHashtags] = useState([]);
   const [followingUsers, setFollowingUsers] = useState(new Set());
@@ -258,11 +275,8 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
         // Fetch and update follower/following counts
         try {
           const stats = await followApi.getFollowStats(userData.id);
-          if (updateUserData) {
-            updateUserData({
-              followers: stats.followers || 0,
-              following: stats.following || 0
-            });
+          if (updateUserData && Number.isInteger(stats?.followers) && Number.isInteger(stats?.following)) {
+            updateUserData({followers: stats.followers, following: stats.following});
           }
         } catch (statsErr) {
           console.error('Failed to load follow stats:', statsErr);
@@ -593,7 +607,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
             createdAt: post.created_at,
             updatedAt: post.updated_at,
             content: post.content,
-            replies: post.total_reply_count || 0,
+            replies: post.total_reply_count ?? post.direct_reply_count ?? 0,
             boosts: post.repost_count || 0,
             likes: post.like_count || 0,
             local: post.is_remote !== undefined ? !post.is_remote : (post.is_local !== undefined ? post.is_local : true),
@@ -854,40 +868,116 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
     }
   };
 
+  const topics = trendingHashtags.length ? trendingHashtags :
+    [...new Set(posts.flatMap(p=>p.content?.match(/#[\p{L}\p{N}_]+/gu) || []))].slice(0,5).map(t=>({tag:t.slice(1)}));
+
   return (
     <div className="home-container" onClick={() => setReportMenuPostId(null)}>
 
       {/* Top Navigation */}
       <nav className="home-nav">
-        <div className="nav-left">
-          <h1
-            className="nav-logo"
-            onClick={() => {
-              setActiveTab('home');
-              onNavigate('home');
-            }}
-            style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}
-          >
-            <ProtectedImage
-              src="/logo.png"
-              alt="Logo"
-              style={{
-                height: '66px',
-                width: 'auto',
-                objectFit: 'contain',
-                filter: isDarkMode ? 'invert(1) hue-rotate(180deg)' : 'none'
-              }}
+        <button className="feed-brand" aria-label="Splitter home" onClick={()=>onNavigate('home')}>
+          <SplitterLogo/>
+        </button>
+          <div className="nav-search-wrap" onKeyDown={e=>{if (e.key === "Escape") setShowSearchResults(false);}} onBlur={event=>{if (!event.currentTarget.contains(event.relatedTarget)) setShowSearchResults(false);}}>
+            <Search size={17} aria-hidden="true"/>
+            <input
+              type="text"
+              aria-label="Search users or hashtags" placeholder="Search users or #hashtags..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={()=>{if (searchQuery.length >= 2) setShowSearchResults(true);}}
+              className="nav-search"
             />
-            Splitter
-          </h1>
+            {showSearchResults && (
+              <section className="feed-search" aria-label="Search results">
+                {externalHandleSuggestion && <button onClick={()=>handleExternalHandleSearch(externalHandleSuggestion)}>
+                  Search other servers for {externalHandleSuggestion}
+                </button>}
+                {isSearching ? <p role="status">Searching…</p> : <>
+                  {!searchResults.length && !hashtagSearchResults.length && <p>No people or topics found.</p>}
+                  {hashtagSearchResults.map(ht=><button className="feed-topic" key={ht.tag} onClick={()=>onNavigate('hashtag',{hashtag:ht.tag})}>
+                    <Hash size={16}/><span>{ht.tag}</span><small>{ht.count} posts</small>
+                  </button>)}
+                  {searchResults.map((user,idx)=>(
+                    <div className="feed-match" key={user.did || user.actor_uri || user.id || idx}>
+                      <button className="feed-identity" onClick={()=>{
+                        onNavigate('profile', {
+                          userId: user.id || null,
+                          remoteUser: user.is_remote ? {
+                            id: user.id || null,
+                            username: user.username,
+                            display_name: user.display_name,
+                            avatar_url: user.avatar_url,
+                            domain: user.domain || user.instance_domain,
+                            did: user.did || user.actor_uri || '',
+                            actor_uri: user.actor_uri || '',
+                            is_remote: true,
+                          } : null,
+                        });
+                      }}>
+                        <ProtectedImage avatarName={user.username} src={resolveAssetURL(user.avatar_url,user.domain || user.instance_domain)} alt="" className="account-face"/>
+                        <span><strong>{user.display_name || user.username}</strong>
+                          <small>@{user.username}@{user.domain || user.instance_domain || 'local'}</small>
+                        </span>
+                      </button>
+                      {user.id !== userData.id && <>
+                        <button disabled={followLoading.has(user.id)} onClick={()=>handleFollowToggle(user.id,user)}>
+                          {followLoading.has(user.id) ? '…' : isUserFollowed(user) ? 'Following' : 'Follow'}
+                        </button>
+                        <button aria-label={'Message @'+user.username} onClick={()=>startDMWithUser(user)}><Mail size={16}/></button>
+                      </>}
+                    </div>
+                  ))}
+                </>}
+                <button onClick={()=>setShowSearchResults(false)}>Close</button>
+              </section>
+            )}
+          </div>
+        <div className="feed-tools">
+          <button aria-label="Toggle color theme" title="Toggle color theme" onClick={toggleTheme}>
+            {isDarkMode ? <Sun size={18}/> : <Moon size={18}/>}
+          </button>
+          <button className="nav-btn-profile" onClick={()=>onNavigate('profile')} aria-label="My profile">
+            <ProtectedImage avatarName={userData.username} src={resolveAssetURL(userData.avatar,userData.server)} alt="" className="account-face"/>
+          </button>
+          {handleLogout && <button onClick={handleLogout} title="Logout" aria-label="Log out"><LogOut size={17}/></button>}
         </div>
+      </nav>
+
+      <div className="home-layout">
+        <aside className="home-sidebar">
+          <nav aria-label="Account" className="sidebar-links">
+            <button className="sidebar-link active" onClick={()=>onNavigate('home')}><House/>Home</button>
+            <button className="sidebar-link" onClick={()=>onNavigate('explore')}><Compass/>Explore</button>
+            <button className="sidebar-link messages-btn" onClick={()=>onNavigate('dm')}>
+              <Mail/>Messages{hasUnreadMessages && <i aria-label="Unread messages"/>}
+            </button>
+            <button className="sidebar-link" onClick={()=>onNavigate('profile')}><UserRound/>Profile</button>
+            <button className="sidebar-link security-btn" onClick={()=>onNavigate('security')}><ShieldCheck/>Security</button>
+          </nav>
+          <section className="feed-person" aria-label="Your profile">
+            <button className="feed-profile" onClick={()=>onNavigate('profile')}>
+              <ProtectedImage avatarName={userData.username} src={resolveAssetURL(userData.avatar,userData.server)}
+                alt="Your avatar" className="feed-portrait"/>
+              <strong>{userData.displayName || userData.username}</strong>
+              <small>@{userData.username}@{userData.server}</small>
+            </button>
+            <div className="feed-counts">
+              <span><b>{userData.following || 0}</b> Following</span>
+              <span><b>{userData.followers || 0}</b> Followers</span>
+            </div>
+            <button className="feed-settings" onClick={()=>onNavigate('security')}>Settings</button>
+          </section>
+        </aside>
+        <main className="home-feed">
         <div className="nav-center">
           <button
             className={`nav-item ${activeTab === 'home' ? 'active' : ''}`}
             onClick={() => onNavigate('home',{tab:'home'})}
             title="Posts from people you follow"
           >
-            Home
+            Following
           </button>
           <button
             className={`nav-item ${activeTab === 'local' ? 'active' : ''}`}
@@ -903,389 +993,8 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
           >
             Federated
           </button>
+          <button className="feed-refresh" aria-label="Refresh feed" title="Refresh feed" disabled={isLoading || isOffline} onClick={()=>{setRefreshCount(n=>n+1);fetchPosts();}}><RefreshCw size={16}/></button>
         </div>
-        <div className="nav-right">
-          <div className="nav-search-wrap" style={{ position: 'relative' }}>
-            <input
-              type="text"
-              placeholder="Search users or #hashtags..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onFocus={() => {
-                setIsSearchFocused(true);
-                searchQuery.length >= 2 && setShowSearchResults(true);
-              }}
-              onBlur={() => setIsSearchFocused(false)}
-              className="nav-search"
-              style={{
-                transition: 'all 0.3s ease',
-                width: (isSearchFocused || searchQuery.length >= 2) ? 'min(460px, 42vw)' : undefined
-              }}
-            />
-            {/* Search Results Dropdown */}
-            {showSearchResults && (
-              <div style={{
-                position: 'absolute',
-                top: '100%',
-                left: 0,
-                right: 0,
-                background: '#1a1a2e',
-                border: '1px solid #333',
-                borderRadius: '8px',
-                marginTop: '4px',
-                maxHeight: '300px',
-                overflowY: 'auto',
-                zIndex: 1000,
-                boxShadow: '0 4px 20px rgba(0,0,0,0.5)'
-              }}>
-                {externalHandleSuggestion && (
-                  <div style={{ padding: '10px 12px', borderBottom: '1px solid #333' }}>
-                    <button
-                      onClick={() => handleExternalHandleSearch(externalHandleSuggestion)}
-                      style={{
-                        width: '100%',
-                        textAlign: 'left',
-                        border: '1px solid rgba(0,217,255,0.45)',
-                        background: 'rgba(0,217,255,0.08)',
-                        color: '#9beeff',
-                        padding: '10px 12px',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        fontWeight: '600'
-                      }}
-                    >
-                      🔍 Search external network for {externalHandleSuggestion}
-                    </button>
-                  </div>
-                )}
-                {isSearching ? (
-                  <div style={{ padding: '16px', textAlign: 'center', color: '#666' }}>
-                    Searching...
-                  </div>
-                ) : searchResults.length === 0 && hashtagSearchResults.length === 0 ? (
-                  <div style={{ padding: '16px', textAlign: 'center', color: '#666' }}>
-                    No results found
-                  </div>
-                ) : (
-                  <>
-                    {/* Hashtag Results */}
-                    {hashtagSearchResults.length > 0 && (
-                      <div>
-                        <div style={{ padding: '8px 16px', color: '#6c5ce7', fontSize: '12px', fontWeight: '600', borderBottom: '1px solid #333' }}>
-                          HASHTAGS
-                        </div>
-                        {hashtagSearchResults.map((ht) => (
-                          <div
-                            key={ht.tag}
-                            onClick={() => {
-                              setShowSearchResults(false);
-                              setSearchQuery('');
-                              onNavigate('hashtag', { hashtag: ht.tag });
-                            }}
-                            style={{
-                              padding: '10px 16px',
-                              borderBottom: '1px solid #333',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              cursor: 'pointer',
-                              transition: 'background 0.2s'
-                            }}
-                            onMouseEnter={(e) => e.currentTarget.style.background = '#2a2a4a'}
-                            onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-                          >
-                            <span style={{ color: '#6c5ce7', fontWeight: '600' }}>#{ht.tag}</span>
-                            <span style={{ color: '#888', fontSize: '12px' }}>{ht.count} posts</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {/* User Results */}
-                    {searchResults.length > 0 && (
-                      <div>
-                        {hashtagSearchResults.length > 0 && (
-                          <div style={{ padding: '8px 16px', color: '#00d9ff', fontSize: '12px', fontWeight: '600', borderBottom: '1px solid #333' }}>
-                            USERS
-                          </div>
-                        )}
-                        {searchResults.map((user, idx) => (
-                          <div
-                            key={`${user.id || 'user'}-${user.domain || user.instance_domain || 'local'}-${idx}`}
-                            style={{
-                              padding: '12px 16px',
-                              borderBottom: '1px solid #333',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '12px',
-                              transition: 'background 0.2s'
-                            }}
-                          >
-                            <div
-                              onClick={() => {
-                                setShowSearchResults(false);
-                                setSearchQuery('');
-                                onNavigate('profile', {
-                                  userId: user.id || null,
-                                  remoteUser: user.is_remote ? {
-                                    id: user.id || null,
-                                    username: user.username,
-                                    display_name: user.display_name,
-                                    avatar_url: user.avatar_url,
-                                    domain: user.domain || user.instance_domain,
-                                    did: user.did || user.actor_uri || '',
-                                    actor_uri: user.actor_uri || '',
-                                    is_remote: true,
-                                  } : null,
-                                });
-                              }}
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '12px',
-                                flex: 1,
-                                cursor: 'pointer',
-                              }}
-                              onMouseEnter={(e) => e.currentTarget.style.opacity = '0.8'}
-                              onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
-                            >
-                              <div style={{
-                                width: '40px',
-                                height: '40px',
-                                borderRadius: '50%',
-                                background: 'linear-gradient(135deg, #00d9ff, #00ff88)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontSize: '18px'
-                              }}>
-                                <ProtectedImage avatarName={user.username} src={resolveAssetURL(user.avatar_url, user.domain || user.instance_domain)} alt="User avatar" className="avatar-image-fill" />
-                              </div>
-                              <div style={{ flex: 1 }}>
-                                <div style={{ color: '#fff', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  {user.display_name || user.username}
-                                  {user.is_remote && (
-                                    <span style={{
-                                      fontSize: '10px',
-                                      padding: '1px 6px',
-                                      background: 'rgba(255,136,0,0.2)',
-                                      color: '#ff8800',
-                                      borderRadius: '4px',
-                                      border: '1px solid rgba(255,136,0,0.3)'
-                                    }}>🌐 {user.domain || 'Remote'}</span>
-                                  )}
-                                </div>
-                                <div style={{ color: '#666', fontSize: '12px' }}>
-                                  @{user.username}@{user.domain || user.instance_domain || 'local'}
-                                </div>
-                              </div>
-                            </div>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                console.log('Follow button clicked for user:', user);
-                                handleFollowToggle(user.id, user);
-                              }}
-                              disabled={followLoading.has(user.id)}
-                              style={{
-                                padding: '6px 16px',
-                                background: isUserFollowed(user) ? 'rgba(0,255,136,0.2)' : 'rgba(0,217,255,0.2)',
-                                border: `1px solid ${isUserFollowed(user) ? '#00ff88' : '#00d9ff'}`,
-                                color: isUserFollowed(user) ? '#00ff88' : '#00d9ff',
-                                borderRadius: '4px',
-                                cursor: followLoading.has(user.id) ? 'not-allowed' : 'pointer',
-                                fontSize: '12px',
-                                minWidth: '80px',
-                                opacity: followLoading.has(user.id) ? 0.6 : 1
-                              }}
-                            >
-                              {followLoading.has(user.id) ? '...' : isUserFollowed(user) ? '✓ Following' : 'Follow'}
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                startDMWithUser(user);
-                              }}
-                              style={{
-                                padding: '6px 12px',
-                                background: 'rgba(0,217,255,0.2)',
-                                border: '1px solid #00d9ff',
-                                color: '#00d9ff',
-                                borderRadius: '4px',
-                                cursor: 'pointer',
-                                fontSize: '12px'
-                              }}
-                            >
-                              💬 DM
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                )}
-                {(searchResults.length > 0 || hashtagSearchResults.length > 0) && (
-                  <div
-                    style={{
-                      padding: '8px 16px',
-                      textAlign: 'center',
-                      borderTop: '1px solid #333'
-                    }}
-                  >
-                    <button
-                      onClick={() => setShowSearchResults(false)}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: '#666',
-                        cursor: 'pointer',
-                        fontSize: '12px'
-                      }}
-                    >
-                      Close
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-          <button
-            className="nav-btn-profile"
-            onClick={() => onNavigate('profile')}
-          >
-            Profile
-          </button>
-          <button
-            className="nav-btn-profile"
-            aria-label="Toggle color theme"
-            onClick={toggleTheme}
-            title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            style={{
-              marginLeft: '10px',
-              padding: '8px 12px',
-              background: isDarkMode ? 'rgba(0, 217, 255, 0.1)' : 'rgba(100, 100, 100, 0.1)',
-              border: `1px solid ${isDarkMode ? '#00d9ff' : '#666'}`,
-              color: isDarkMode ? '#00d9ff' : '#333',
-              borderRadius: '6px',
-              cursor: 'pointer'
-            }}
-          >
-            {isDarkMode ? <Sun size={17}/> : <Moon size={17}/>}
-          </button>
-          {handleLogout && (
-            <button
-              className="nav-btn-profile"
-              onClick={handleLogout}
-              title="Logout"
-              style={{
-                marginLeft: '10px',
-                padding: '8px 12px',
-                background: 'rgba(255, 68, 68, 0.1)',
-                border: '1px solid #ff4444',
-                color: '#ff4444',
-                borderRadius: '6px',
-                cursor: 'pointer'
-              }}
-            >
-              <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" height="16" width="16">
-                <path d="M1.728 8c0 0.20793333333333333 0.08259999999999999 0.4074 0.22959999999999997 0.5544 0.14706666666666665 0.147 0.3464666666666667 0.22959999999999997 0.5544 0.22959999999999997h5.9505333333333335L6.6593333333333335 10.579333333333333c-0.07339999999999999 0.07293333333333332 -0.1317333333333333 0.15966666666666665 -0.1716 0.2551333333333333 -0.0398 0.09559999999999999 -0.06026666666666666 0.19806666666666664 -0.06026666666666666 0.3015333333333333s0.020466666666666668 0.20593333333333333 0.06026666666666666 0.3015333333333333c0.03986666666666666 0.09546666666666666 0.09819999999999998 0.18219999999999997 0.1716 0.2551333333333333 0.07293333333333332 0.07346666666666667 0.15966666666666665 0.13179999999999997 0.2551333333333333 0.1716 0.09559999999999999 0.0398 0.19806666666666664 0.06026666666666666 0.3015333333333333 0.06026666666666666s0.20593333333333333 -0.020466666666666668 0.3015333333333333 -0.06026666666666666c0.09546666666666666 -0.0398 0.18219999999999997 -0.09813333333333332 0.2551333333333333 -0.1716l3.1359999999999997 -3.1359999999999997c0.07133333333333333 -0.0746 0.12726666666666664 -0.16246666666666665 0.1646 -0.2587333333333333 0.0784 -0.19093333333333332 0.0784 -0.40493333333333337 0 -0.5958666666666667 -0.03733333333333333 -0.09626666666666667 -0.09326666666666666 -0.18413333333333332 -0.1646 -0.2587333333333333l-3.1359999999999997 -3.1359999999999997c-0.07306666666666667 -0.07306666666666667 -0.15986666666666666 -0.13106666666666666 -0.2554666666666666 -0.1706 -0.09546666666666666 -0.039599999999999996 -0.1978 -0.059933333333333325 -0.30119999999999997 -0.059933333333333325 -0.10339999999999999 0 -0.20573333333333332 0.02033333333333333 -0.30119999999999997 0.059933333333333325 -0.09559999999999999 0.03953333333333333 -0.1824 0.09753333333333333 -0.2554666666666666 0.1706 -0.07306666666666667 0.07313333333333333 -0.13106666666666666 0.15993333333333332 -0.17066666666666666 0.25539999999999996 -0.039466666666666664 0.09553333333333333 -0.059866666666666665 0.19786666666666666 -0.059866666666666665 0.3012666666666667 0 0.10339999999999999 0.020399999999999998 0.20573333333333332 0.059866666666666665 0.3012666666666667 0.039599999999999996 0.09546666666666666 0.09759999999999999 0.18226666666666663 0.17066666666666666 0.25539999999999996l1.8032 1.7953333333333332H2.5119999999999996c-0.20793333333333333 0 -0.4073333333333333 0.08266666666666667 -0.5544 0.22966666666666663 -0.147 0.147 -0.22959999999999997 0.34639999999999993 -0.22959999999999997 0.5543333333333333ZM11.919999999999998 0.15999999999999998H4.08c-0.6237999999999999 0 -1.222 0.24779999999999996 -1.6631333333333331 0.6888666666666667 -0.4410666666666666 0.44113333333333327 -0.6888666666666667 1.0393333333333332 -0.6888666666666667 1.6631333333333331v2.352c0 0.20793333333333333 0.08259999999999999 0.4073333333333333 0.22959999999999997 0.5544 0.14706666666666665 0.147 0.3464666666666667 0.22959999999999997 0.5544 0.22959999999999997s0.4073333333333333 -0.08259999999999999 0.5544 -0.22959999999999997c0.147 -0.14706666666666665 0.22959999999999997 -0.3464666666666667 0.22959999999999997 -0.5544V2.5119999999999996c0 -0.20793333333333333 0.08259999999999999 -0.4073333333333333 0.22959999999999997 -0.5544 0.14706666666666665 -0.147 0.3464666666666667 -0.22959999999999997 0.5544 -0.22959999999999997h7.84c0.20793333333333333 0 0.4074 0.08259999999999999 0.5544 0.22959999999999997 0.147 0.14706666666666665 0.22959999999999997 0.3464666666666667 0.22959999999999997 0.5544v10.975999999999999c0 0.20793333333333333 -0.08259999999999999 0.4073333333333333 -0.22959999999999997 0.5544s-0.3464666666666667 0.22959999999999997 -0.5544 0.22959999999999997H4.08c-0.20793333333333333 0 -0.4073333333333333 -0.08259999999999999 -0.5544 -0.22959999999999997 -0.147 -0.147 -0.22959999999999997 -0.3464666666666667 -0.22959999999999997 -0.5544v-2.352c0 -0.20793333333333333 -0.08259999999999999 -0.4073333333333333 -0.22959999999999997 -0.5543333333333333 -0.14706666666666665 -0.147 -0.3464666666666667 -0.22966666666666663 -0.5544 -0.22966666666666663s-0.4073333333333333 0.08266666666666667 -0.5544 0.22966666666666663c-0.147 0.147 -0.22959999999999997 0.34639999999999993 -0.22959999999999997 0.5543333333333333v2.352c0 0.6237333333333333 0.24779999999999996 1.222 0.6888666666666667 1.6631333333333331 0.44113333333333327 0.4410666666666666 1.0393333333333332 0.6888666666666667 1.6631333333333331 0.6888666666666667h7.84c0.6237333333333333 0 1.222 -0.24779999999999996 1.6631333333333331 -0.6888666666666667 0.4410666666666666 -0.44113333333333327 0.6888666666666667 -1.0393999999999999 0.6888666666666667 -1.6631333333333331V2.5119999999999996c0 -0.6237999999999999 -0.24779999999999996 -1.222 -0.6888666666666667 -1.6631333333333331C13.142 0.4078 12.543733333333332 0.15999999999999998 11.919999999999998 0.15999999999999998Z" fill={isDarkMode ? '#ff4444' : '#ff4444'} strokeWidth="0.6667"></path>
-              </svg>
-            </button>
-          )}
-        </div>
-      </nav>
-
-      {/* Main Layout */}
-      <div className="home-layout">
-        {/* Left Sidebar */}
-        <aside className="home-sidebar">
-          <div className="sidebar-section">
-            <h3 className="sidebar-title">Navigation</h3>
-            <div className="sidebar-links">
-              <button
-                className="sidebar-link active"
-                onClick={() => onNavigate('home',{tab:'home'})}
-                style={{ textAlign: 'left', width: '100%' }}
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{width:'18px',height:'18px',flexShrink:0}}><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                <span>Home</span>
-              </button>
-              <button
-                className="sidebar-link messages-btn"
-                onClick={() => onNavigate('dm')}
-                style={{ textAlign: 'left', width: '100%', position: 'relative' }}
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{width:'18px',height:'18px',flexShrink:0}}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Messages <LockIcon size={14} /></span>
-                {hasUnreadMessages && (
-                  <span style={{
-                    position: 'absolute',
-                    top: '12px',
-                    right: '12px',
-                    width: '10px',
-                    height: '10px',
-                    background: '#ffd700',
-                    borderRadius: '50%',
-                    boxShadow: '0 0 10px #ffd700'
-                  }} />
-                )}
-              </button>
-              <button
-                className="sidebar-link security-btn"
-                onClick={() => onNavigate('security')}
-                style={{ textAlign: 'left', width: '100%' }}
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{width:'18px',height:'18px',flexShrink:0}}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                <span>Security</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="sidebar-section stats-widget user-info">
-            <h3 className="sidebar-title">Your Profile</h3>
-            <div className="sidebar-profile">
-              <div className="profile-avatar">
-                <ProtectedImage avatarName={userData.username} src={resolveAssetURL(userData.avatar, userData.server)} alt="Your avatar" className="avatar-image-fill" />
-              </div>
-              <div className="profile-info">
-                <p className="profile-name">{userData.displayName}</p>
-                <p className="profile-handle">@{userData.username}@{userData.server}</p>
-                <p className="profile-stats">
-                  <strong>{userData.following || 0}</strong> Following • <strong>{userData.followers || 0}</strong> Followers
-                </p>
-              </div>
-              <button
-                className="sidebar-btn"
-                onClick={() => onNavigate('security')}
-              >
-                Settings
-              </button>
-            </div>
-          </div>
-
-          <div className="sidebar-section">
-            <h3 className="sidebar-title">Server Info</h3>
-            <div className="sidebar-info">
-              <div className="info-item">
-                <span className="info-label">Server</span>
-                <span className="info-value">{userData.server || userData.instance_domain || 'splitter-1'}</span>
-              </div>
-              <div className="info-item">
-                <span className="info-label">Your Role</span>
-                <span className="info-value" style={{
-                  color: userData.role === 'admin' ? '#ff4444' :
-                    userData.role === 'moderator' ? '#00d9ff' : '#00ff88'
-                }}>
-                  {userData.role === 'admin' ? 'Admin' :
-                    userData.role === 'moderator' ? 'Moderator' : 'User'}
-                </span>
-              </div>
-
-            </div>
-          </div>
-        </aside>
-
-        {/* Main Feed */}
-        <main className="home-feed">
           {/* Stories Bar */}
           <StoriesBar currentUser={userData} />
           {isOffline && (
@@ -1318,9 +1027,10 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
           )}
 
           {/* Composer */}
-          <div className="feed-composer post-create">
+          <div className="feed-composer post-create" data-draft={!!newPostText || !!selectedFile}>
             <div className="composer-header">
-              <h2>What's happening?</h2>
+              <ProtectedImage avatarName={userData.username} src={resolveAssetURL(userData.avatar,userData.server)} alt="" className="account-face"/>
+              <h2>What's happening, {userData.displayName?.split(' ')[0] || userData.username}?</h2>
               <HomePageWalkthrough />
             </div>
             <div className="composer-body" style={{ position: 'relative' }}>
@@ -1330,8 +1040,8 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                   bottom: '100%',
                   left: 0,
                   right: 0,
-                  background: '#1a1a2e',
-                  border: '1px solid #00d9ff',
+                  background: 'var(--paper)',
+                  border: '1px solid var(--link)',
                   borderRadius: '8px',
                   marginBottom: '8px',
                   maxHeight: '200px',
@@ -1352,14 +1062,14 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                         cursor: 'pointer',
                         transition: 'background 0.2s'
                       }}
-                      onMouseEnter={(e) => e.currentTarget.style.background = '#2a2a4a'}
+                      onMouseEnter={(e) => e.currentTarget.style.background = 'var(--wash)'}
                       onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                     >
                       <div style={{
                         width: '32px',
                         height: '32px',
                         borderRadius: '50%',
-                        background: 'linear-gradient(135deg, #00d9ff, #00ff88)',
+                        background: 'var(--wash)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -1368,15 +1078,15 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                         <ProtectedImage avatarName={user.username} src={resolveAssetURL(user.avatar_url, user.instance_domain)} alt="" className="avatar-image-fill" />
                       </div>
                       <div>
-                        <div style={{ color: '#fff', fontWeight: '600', fontSize: '14px' }}>{user.display_name || user.username}</div>
-                        <div style={{ color: '#666', fontSize: '12px' }}>@{user.username}</div>
+                        <div style={{ color: 'var(--ink)', fontWeight: '600', fontSize: '14px' }}>{user.display_name || user.username}</div>
+                        <div style={{ color: 'var(--muted)', fontSize: '12px' }}>@{user.username}</div>
                       </div>
                     </div>
                   ))}
                 </div>
               )}
               <textarea
-                className="composer-textarea"
+                className="composer-textarea" rows={2} aria-label="Write a post"
                 placeholder="Share your thoughts with the federated network..."
                 value={newPostText}
                 onChange={handleComposerChange}
@@ -1437,15 +1147,6 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                     value={newPostVisibility}
                     onChange={(e) => setNewPostVisibility(e.target.value)}
                     title="Choose who can see this post"
-                    style={{
-                      padding: '4px 8px',
-                      background: '#1a1a2e',
-                      border: '1px solid #333',
-                      color: '#00d9ff',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      fontSize: '12px'
-                    }}
                   >
                     <option value="public">Public</option>
                     <option value="followers">Followers</option>
@@ -1455,17 +1156,8 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                     value={newPostExpiryMinutes}
                     onChange={(e) => setNewPostExpiryMinutes(e.target.value)}
                     title="Optional auto-expiration"
-                    style={{
-                      padding: '4px 8px',
-                      background: '#1a1a2e',
-                      border: '1px solid #333',
-                      color: '#00d9ff',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      fontSize: '12px'
-                    }}
                   >
-                    <option value="0">Persistent</option>
+                    <option value="0">No expiry</option>
                     <option value="60">1 Hour</option>
                     <option value="360">6 Hours</option>
                     <option value="1440">24 Hours</option>
@@ -1497,11 +1189,10 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                   <button
                     className="composer-btn-media"
                     onClick={() => document.getElementById('post-media-input').click()}
-                    title="Attach media (max 5MB)"
+                    title="Attach media (max 5MB)" aria-label="Attach media"
                     disabled={isPosting || isOffline}
                   >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{width:'16px',height:'16px',verticalAlign:'middle',marginRight:'4px'}}><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                    Media
+                    <ImagePlus size={18}/> <span>Media</span>
                   </button>
                   <button
                     className={`composer-btn-post ${(!newPostText.trim() && !selectedFile) || isPosting || isOffline ? 'disabled' : ''}`}
@@ -1517,13 +1208,6 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
 
           {/* Feed Divider */}
           <div className="feed-divider" />
-
-          {/* Loading indicator */}
-          {isLoading && (
-            <div style={{ textAlign: 'center', padding: '20px' }}>
-              Loading posts...
-            </div>
-          )}
 
           {!isLoading && !error && !posts.length && (
             <div className="feed-empty">
@@ -1592,15 +1276,15 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                         width: '100%',
                         minHeight: '80px',
                         padding: '12px',
-                        background: '#1a1a2e',
-                        border: '1px solid #00d9ff',
+                        background: 'var(--paper)',
+                        border: '1px solid var(--link)',
                         borderRadius: '8px',
-                        color: '#fff',
+                        color: 'var(--ink)',
                         resize: 'vertical'
                       }}
                     />
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px' }}>
-                      <span style={{ color: '#666', fontSize: '12px' }}>{editText.length}/500</span>
+                      <span style={{ color: 'var(--muted)', fontSize: '12px' }}>{editText.length}/500</span>
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <button
                           onClick={handleEditCancel}
@@ -1621,8 +1305,8 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                           style={{
                             padding: '6px 12px',
                             background: 'rgba(0,255,136,0.2)',
-                            border: '1px solid #00ff88',
-                            color: '#00ff88',
+                            border: '1px solid var(--link)',
+                            color: 'var(--link)',
                             borderRadius: '4px',
                             cursor: isOffline ? 'not-allowed' : 'pointer',
                             opacity: isOffline ? 0.5 : 1
@@ -1677,7 +1361,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                           padding: '6px 12px',
                           background: 'transparent',
                           border: '1px solid #666',
-                          color: '#666',
+                          color: 'var(--muted)',
                           borderRadius: '4px',
                           cursor: 'pointer'
                         }}
@@ -1691,7 +1375,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                           padding: '6px 12px',
                           background: '#ff4444',
                           border: 'none',
-                          color: '#fff',
+                          color: 'var(--ink)',
                           borderRadius: '4px',
                           cursor: isOffline ? 'not-allowed' : 'pointer',
                           opacity: isOffline ? 0.5 : 1
@@ -1709,30 +1393,33 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                     onClick={() => onNavigate('thread', { postId: post.id, postData: post.instanceUrl ? post : undefined })}
                     title="Reply to this post"
                   >
-                    <span className="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{width:'18px',height:'18px'}}><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg></span>
+                    <MessageCircle size={17}/>
                     <span className="action-count">{post.replies}</span>
                   </button>
                   <button
                     className={`post-action ${post.reposted ? 'active' : ''}`}
                     onClick={() => handleRepost(post.id)}
                     disabled={isOffline}
-                    style={post.reposted ? { color: '#00d9ff' } : {}}
+                    aria-pressed={post.reposted}
                     title={post.reposted ? 'Undo repost' : 'Repost to your followers'}
                   >
-                    <span className="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{width:'18px',height:'18px'}}><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
+                    <Repeat2 size={18}/>
                     <span className="action-count">{post.boosts}</span>
                   </button>
                   <button
                     className={`post-action ${post.liked ? 'active' : ''}`}
                     onClick={() => handleLike(post.id)}
                     disabled={isOffline}
-                    style={post.liked ? { color: '#ff4444' } : {}}
+                    aria-pressed={post.liked}
                     title={post.liked ? 'Unlike' : 'Like this post'}
                   >
-                    <span className="action-icon"><svg viewBox="0 0 24 24" fill={post.liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{width:'18px',height:'18px'}}><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg></span>
+                    <Heart size={17} fill={post.liked ? "currentColor" : "none"}/>
                     <span className="action-count">{post.likes}</span>
                   </button>
 
+                  <button className="post-action" title={copied === post.id ? 'Link copied' : 'Copy post link'} onClick={()=>copyLink(post)}>
+                    {copied === post.id ? <><Check size={16}/> Copied</> : <Link2 size={17}/>}
+                  </button>
                   {/* Edit/Delete buttons for own posts */}
                   {isOwnPost(post) && !editingPostId && !deleteConfirmId && (
                     <>
@@ -1765,7 +1452,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                         onClick={(e) => { e.stopPropagation(); setReportMenuPostId(reportMenuPostId === post.id ? null : post.id); }}
                         style={{ padding: '4px 8px', fontSize: '18px', letterSpacing: '2px' }}
                       >
-                        &#8943;
+                        <Ellipsis size={18}/>
                       </button>
                       {reportMenuPostId === post.id && (
                         <div onClick={(e) => e.stopPropagation()} style={{
@@ -1790,61 +1477,34 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                     </div>
                   )}
                 </div>
+                <TopReply key={refreshCount} postId={post.id} count={post.replies} onNavigate={onNavigate} postData={post.instanceUrl ? post : undefined}/>
               </article>
             ))}
           </div>
-          {hasMoreFeed && <button className="nav-item" onClick={() => fetchPosts(true)} disabled={isLoading || isOffline}>{isLoading ? 'Loading…' : 'Load more posts'}</button>}
+          {isLoading && <FeedLoading compact={posts.length > 0}/>}
+          {hasMoreFeed && !isLoading && <button className="nav-item" onClick={() => fetchPosts(true)} disabled={isLoading || isOffline}>{isLoading ? 'Loading…' : 'Load more posts'}</button>}
         </main>
 
         {/* Right Sidebar */}
         <aside className="home-trends">
-          <div className="trends-section">
-            <h3 className="trends-title">Trending Now</h3>
-            <div className="trends-list">
-              {trendingHashtags.length > 0 ? (
-                trendingHashtags.map((ht) => (
-                  <div
-                    key={ht.tag}
-                    className="trend-item"
-                    onClick={() => onNavigate('hashtag', { hashtag: ht.tag })}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <div className="trend-name">#{ht.tag}</div>
-                    <div className="trend-count">{ht.count >= 1000 ? (ht.count / 1000).toFixed(1) + 'K' : ht.count} posts</div>
-                  </div>
-                ))
-              ) : (
-                <div style={{ color: '#666', fontSize: '13px', padding: '8px 0' }}>
-                  No trending hashtags yet
-                </div>
-              )}
+          <section className="feed-server">
+            <img src="/sunrise.svg" width="500" height="112" alt=""/>
+            <div>
+              <small>Your server</small>
+              <h2>{userData.server || 'splitter-1'}</h2>
+              <button onClick={()=>onNavigate('home',{tab:'local'})}>Browse local posts <ArrowUpRight size={15}/></button>
             </div>
-            <button
-              onClick={() => onNavigate('trending')}
-              style={{
-                width: '100%',
-                marginTop: '10px',
-                padding: '8px',
-                background: 'rgba(108, 92, 231, 0.15)',
-                border: '1px solid #6c5ce7',
-                color: '#6c5ce7',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontSize: '13px',
-                fontWeight: '600',
-                transition: 'all 0.2s'
-              }}
-            >
-              View All Trending →
-            </button>
-          </div>
-
-          <div className="trends-section">
-            <h3 className="trends-title">About this network</h3>
-            <p className="trends-description">
-              Local shows public posts from this server. Federated shows posts from other servers.
-            </p>
-          </div>
+          </section>
+          <section className="trends-section">
+            <h3>{trendingHashtags.length ? 'Trending now' : 'Topics in your feed'}</h3>
+            {topics.map(({tag,count})=>(
+              <button key={tag} className="feed-topic" onClick={()=>onNavigate('hashtag',{hashtag:tag})}>
+                <Hash size={16}/><span>{tag}</span>{count > 0 && <small>{count} {count===1 ? 'post' : 'posts'}</small>}
+              </button>
+            ))}
+            {!topics.length && <p>Hashtags from posts will appear here.</p>}
+            <button className="feed-link" onClick={()=>onNavigate('trending')}>Explore topics <ArrowUpRight size={15}/></button>
+          </section>
 
           {/* Admin Panel - Only for admins/moderators */}
           {(userData.role === 'admin' || userData.role === 'moderator') && (
@@ -1856,13 +1516,13 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                   width: '100%',
                   padding: '10px',
                   background: 'rgba(0, 217, 255, 0.1)',
-                  border: '1px solid #00d9ff',
-                  color: '#00d9ff',
+                  border: '1px solid var(--link)',
+                  color: 'var(--link)',
                   borderRadius: '6px',
                   cursor: 'pointer',
                   marginBottom: '8px',
                   fontWeight: '600',
-                  transition: 'all 0.3s ease'
+                  transition: 'color .14s'
                 }}
                 className="trend-item"
               >
@@ -1874,12 +1534,12 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                   width: '100%',
                   padding: '10px',
                   background: 'rgba(0, 217, 255, 0.1)',
-                  border: '1px solid #00d9ff',
-                  color: '#00d9ff',
+                  border: '1px solid var(--link)',
+                  color: 'var(--link)',
                   borderRadius: '6px',
                   cursor: 'pointer',
                   fontWeight: '600',
-                  transition: 'all 0.3s ease'
+                  transition: 'color .14s'
                 }}
                 className="trend-item"
               >
@@ -1898,7 +1558,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                     borderRadius: '6px',
                     cursor: 'pointer',
                     fontWeight: '600',
-                    transition: 'all 0.3s ease'
+                    transition: 'color .14s'
                   }}
                   className="trend-item"
                 >
@@ -1910,8 +1570,8 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
 
           {/* Request Moderation - Only for regular users */}
           {userData.role === 'user' && (
-            <div className="trends-section">
-              <h3 className="trends-title">Moderation</h3>
+            <details className="trends-section">
+              <summary>Community moderation</summary>
               {userData.moderation_requested ? (
                 <div style={{
                   padding: '12px',
@@ -1941,12 +1601,12 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                     width: '100%',
                     padding: '10px',
                     background: 'rgba(0, 255, 136, 0.1)',
-                    border: '1px solid #00ff88',
-                    color: '#00ff88',
+                    border: '1px solid var(--link)',
+                    color: 'var(--link)',
                     borderRadius: '6px',
                     cursor: 'pointer',
                     fontWeight: '600',
-                    transition: 'all 0.3s ease'
+                    transition: 'color .14s'
                   }}
                   className="trend-item"
                 >
@@ -1955,13 +1615,13 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
               )}
               <p style={{
                 fontSize: '12px',
-                color: '#666',
+                color: 'var(--muted)',
                 marginTop: '8px',
                 lineHeight: '1.4'
               }}>
                 Want to help moderate this server? Request access and an admin will review your application.
               </p>
-            </div>
+            </details>
           )}
 
         </aside>
@@ -1995,21 +1655,21 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
             </p>
 
             {reportSuccess ? (
-              <p style={{ color: reportSuccess.startsWith('Failed') ? '#ff8080' : '#00ff88', fontSize: '14px', textAlign: 'center', padding: '12px 0' }}>
+              <p style={{ color: reportSuccess.startsWith('Failed') ? '#ff8080' : 'var(--link)', fontSize: '14px', textAlign: 'center', padding: '12px 0' }}>
                 {reportSuccess}
               </p>
             ) : (
               <>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px' }}>
                   {['spam', 'harassment', 'inappropriate', 'hate_speech', 'misinformation'].map((r) => (
-                    <label key={r} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', padding: '8px 12px', borderRadius: '6px', border: `1px solid ${reportReason === r ? '#00d9ff' : 'transparent'}`, background: reportReason === r ? 'rgba(0,217,255,0.08)' : 'transparent', color: 'var(--text-primary, #ccc)', fontSize: '14px' }}>
+                    <label key={r} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', padding: '8px 12px', borderRadius: '6px', border: `1px solid ${reportReason === r ? 'var(--link)' : 'transparent'}`, background: reportReason === r ? 'rgba(0,217,255,0.08)' : 'transparent', color: 'var(--text-primary, #ccc)', fontSize: '14px' }}>
                       <input
                         type="radio"
                         name="reportReason"
                         value={r}
                         checked={reportReason === r}
                         onChange={() => setReportReason(r)}
-                        style={{ accentColor: '#00d9ff' }}
+                        style={{ accentColor: 'var(--link)' }}
                       />
                       {r.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())}
                     </label>
@@ -2037,28 +1697,14 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
       )}
 
       {/* Mobile Bottom Navigation */}
-      <nav className="mobile-bottom-nav">
-        <button className={`mobile-nav-btn ${activeTab === 'home' ? 'active' : ''}`} onClick={() => onNavigate('home',{tab:'home'})}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:'22px',height:'22px'}}><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
-          <span>Home</span>
+      <nav className="mobile-bottom-nav" aria-label="Account">
+        <button className="mobile-nav-btn active" onClick={()=>onNavigate('home')}><House size={21}/>Home</button>
+        <button className="mobile-nav-btn" onClick={()=>onNavigate('explore')}><Compass size={21}/>Explore</button>
+        <button className="mobile-nav-btn messages-btn" onClick={()=>onNavigate('dm')}><Mail size={21}/>Messages
+          {hasUnreadMessages && <span className="mobile-nav-unread" aria-label="Unread messages"/>}
         </button>
-        <button className={`mobile-nav-btn ${activeTab === 'local' ? 'active' : ''}`} onClick={() => onNavigate('home',{tab:'local'})}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:'22px',height:'22px'}}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-          <span>Local</span>
-        </button>
-        <button className={`mobile-nav-btn ${activeTab === 'federated' ? 'active' : ''}`} onClick={() => onNavigate('home',{tab:'federated'})}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:'22px',height:'22px'}}><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
-          <span>Global</span>
-        </button>
-        <button className="mobile-nav-btn" onClick={() => onNavigate('dm')}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:'22px',height:'22px'}}><path d="M21 15a4 4 0 01-4 4H8l-5 3V7a4 4 0 014-4h10a4 4 0 014 4z"/></svg>
-          <span>Messages</span>
-          {hasUnreadMessages && <span className="mobile-nav-unread" />}
-        </button>
-        <button className="mobile-nav-btn" onClick={() => onNavigate('profile')}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:'22px',height:'22px'}}><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <span>Profile</span>
-        </button>
+        <button className="mobile-nav-btn security-btn" onClick={()=>onNavigate('security')}><ShieldCheck size={21}/>Security</button>
+        <button className="mobile-nav-btn" onClick={()=>onNavigate('profile')}><UserRound size={21}/>Profile</button>
       </nav>
     </div>
   );

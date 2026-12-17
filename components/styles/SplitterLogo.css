@@ -1,0 +1,26 @@
+/* Frame the original transparent wordmark without the empty canvas around it. */
+.splitter-logo {
+  display: block;
+  flex: none;
+  position: relative;
+  overflow: hidden;
+  width: 112px;
+  aspect-ratio: 1000 / 530;
+}
+.splitter-logo img {
+  position: absolute;
+  width: 153.6%;
+  max-width: none;
+  height: auto;
+  left: -26.4%;
+  top: -39%;
+}
+[data-theme=dark] .splitter-logo img {
+  filter: invert(1) hue-rotate(180deg);
+}
+@media (max-width: 767px) {
+  .splitter-logo { width: 90px; }
+}
+@media (max-width: 365px) {
+  .public-bar .splitter-logo { width: 80px; }
+}

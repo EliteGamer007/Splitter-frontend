@@ -1,4 +1,6 @@
 'use client';
+import { FeedLoading } from '@/components/ui/SplitterLoading';
+import { Sun, Moon, ArrowLeft, Heart } from 'lucide-react';
 import ProtectedImage from '@/components/ui/ProtectedImage';
 
 
@@ -84,9 +86,10 @@ const ReplyItem = ({
             <span className="reply-timestamp">
               {formatTimestamp(reply.created_at)}
             </span>
+            {reply.likes_count > 0 && <small className="thread-likes"><Heart size={13}/>{reply.likes_count}</small>}
           </div>
 
-          <div className="reply-body">{reply.content}</div>
+          <div className="reply-body"><SafeHTMLDisplay html={reply.content}/></div>
 
           {showReplyButton && (
             <div className="reply-actions">
@@ -326,8 +329,8 @@ export default function ThreadPage({ onNavigate, postId, postData, userData }) {
           ← Back
         </button>
         <span className="nav-title">Thread</span>
-        <button className="nav-theme-btn" onClick={toggleTheme}>
-          {isDarkMode ? '🌙' : '☀️'}
+        <button className="nav-theme-btn" aria-label="Toggle color theme" onClick={toggleTheme}>
+          {isDarkMode ? <Sun size={18}/> : <Moon size={18}/>}
         </button>
       </div>
 
@@ -340,10 +343,7 @@ export default function ThreadPage({ onNavigate, postId, postData, userData }) {
         )}
 
         {isLoading && (
-          <div className="thread-loading">
-            <div className="loading-spinner" />
-            <span>Loading thread...</span>
-          </div>
+          <FeedLoading text="Loading conversation…"/>
         )}
 
         {error && !isLoading && (
@@ -362,11 +362,11 @@ export default function ThreadPage({ onNavigate, postId, postData, userData }) {
                   <span className="parent-context-label">
                     Replying to @{post.parent_context.post.username || 'remote-user'}
                   </span>
-                  <p className="parent-context-content">
+                  <div className="parent-context-content">
                     {post.parent_context.post.content ? (
                       <SafeHTMLDisplay html={post.parent_context.post.content} onHashtagClick={(tag) => onNavigate('hashtag', { hashtag: tag })} />
                     ) : '(No content)'}
-                  </p>
+                  </div>
                 </div>
               )}
 

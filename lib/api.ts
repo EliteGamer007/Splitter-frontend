@@ -489,6 +489,19 @@ export const postApi = {
     return handleResponse<{ message: string }>(response);
   },
 
+  // ThreadPage orders visible replies by likes, then creation time and ID.
+  async getTopReply(postId: string, anonymous: boolean, signal: AbortSignal) {
+    const url = apiBase() + '/posts/' + encodeURIComponent(postId) + '/replies?limit=1&offset=0';
+    const response = await apiFetch(url, {
+      signal, cache: 'no-store', credentials: 'omit',
+      headers: anonymous ? {} : getAuthHeaders()
+    });
+    if (!response.ok) return null;
+    const [reply] = await response.json();
+    if (!reply?.content || reply.deleted_at || (anonymous && reply.visibility && reply.visibility !== 'public')) return null;
+    return reply;
+  },
+
   async getReplies(postId: string, limit = 20, offset = 0) {
     const response = await apiFetch(`${apiBase()}/posts/${postId}/replies?limit=${Math.min(50,Math.max(1,limit))}&offset=${Math.max(0,offset)}`, {
       headers: getAuthHeaders()

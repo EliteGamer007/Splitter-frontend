@@ -93,3 +93,66 @@ test('inbox contains a failed avatar, preserves older text and isolates drafts',
   await expect(page.getByText('Image unavailable')).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('top reply is lazy, public, bounded and opens its conversation', async ({page})=>{
+  const calls: string[] = [];
+  await page.route('**/api/v1/**',route=>{
+    const req = route.request();
+    const url = new URL(req.url());
+    const path = url.pathname.split('/api/v1')[1];
+    expect(req.headers().authorization).toBeUndefined();
+    if(path === '/posts/public') return route.fulfill({json:[
+      {...post,total_reply_count:2},
+      ...Array.from({length:12},(_,i)=>({...post,id:'silent-'+i,total_reply_count:0})),
+      {...post,id:'below'}
+    ]});
+    if(path.endsWith('/replies')){
+      calls.push(path);
+      if(path.includes('below')) return route.fulfill({status:404,json:{}});
+      const replies = [
+        {id:'first',username:'bob',content:'Meet by the bridge?',likes_count:7},
+        {id:'second',username:'sam',content:'I will bring coffee',likes_count:3}
+      ];
+      return route.fulfill({json:replies.slice(0,Number(url.searchParams.get('limit')))});
+    }
+    return route.fulfill({json:post});
+  });
+  await page.goto('/?page=explore');
+  const preview = page.getByRole('region',{name:'Top reply'});
+  await expect(preview).toContainText('Meet by the bridge?');
+  await expect(preview).toContainText('7');
+  await expect(page.getByText('I will bring coffee')).toHaveCount(0);
+  expect(calls).toEqual(['/posts/post-1/replies']);
+  await page.getByRole('article').last().scrollIntoViewIfNeeded();
+  await expect.poll(()=>calls.includes('/posts/below/replies')).toBe(true);
+  await expect(page.getByRole('article').last().getByRole('link',{name:'1 reply'})).toBeVisible();
+  await preview.getByRole('button',{name:'View all 2 replies'}).click();
+  await expect(page.getByText('I will bring coffee')).toBeVisible();
+  await expect(preview).toHaveCount(0);
+});
+
+test('the signed-in feed keeps the original wordmark and account photo',async ({page,isMobile})=>{
+  await page.addInitScript(()=>localStorage.setItem('jwt_token','fixture'));
+  await page.route('**/uploads/avatar.jpg',route=>route.fulfill({path:'public/placeholder-user.jpg',contentType:'image/jpeg'}));
+  await page.route('**/api/v1/**',route=>{
+    const path = new URL(route.request().url()).pathname;
+    const json = path.endsWith('/users/me') ? {
+      id:'me', username:'alex', display_name:'Alex Chen', avatar_url:'/uploads/avatar.jpg',
+      instance_domain:'splitter-1'
+    } : path.endsWith('/users/me/stats') ? {followers:42,following:36}
+      : path.endsWith('/messages/threads') ? {threads:[]} : [];
+    return route.fulfill({json});
+  });
+  await page.goto('/?page=home');
+  await expect(page.locator('.feed-brand img')).toHaveAttribute('src','/logo.png');
+  const photo=page.locator(isMobile?'.composer-header img.account-face':'img.feed-portrait');
+  await expect(photo).toBeVisible();
+  await expect.poll(()=>photo.evaluate(img=>img.clientWidth)).toBeGreaterThanOrEqual(isMobile?44:72);
+  if (!isMobile) {
+    const card=page.getByRole('region',{name:'Your profile'});
+    await expect(card).toContainText('@alex@splitter-1');
+    await expect(card).toContainText('42 Followers');
+    await expect(card).toContainText('36 Following');
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

@@ -28,12 +28,13 @@ function FederationExample() {
       </div>
       <div className="example-step">
         <div aria-live="polite" aria-atomic="true">
-          <h2><span>0{step+1} / 04</span>{title}</h2><p>{text}</p>
+          <h2>{title}</h2><p>{text}</p>
         </div>
         <div className="example-controls">
-          <a href="https://github.com/EliteGamer007/splitter/blob/main/docs/TWO_PEERS.md" target="_blank" rel="noopener noreferrer">
-            Two-server test <ArrowUpRight size={14}/>
-          </a>
+          <div className="step-marks" aria-label="Demo steps">
+            {steps.map(([name],index)=><button key={name} aria-label={'Step '+(index+1)+' of 4, '+name}
+              title={name} aria-current={step===index ? 'step' : undefined} onClick={()=>setStep(index)}/>)}
+          </div>
           <button className="public-icon" disabled={!step} onClick={()=>setStep(step-1)} aria-label="Previous step"><ArrowLeft size={16}/></button>
           <button className="public-outline" onClick={()=>setStep((step+1)%steps.length)}>
             {action} {step === 3 ? <RotateCcw size={15}/> : <ArrowRight size={16}/>}
@@ -52,7 +53,7 @@ export default function LandingPage(props) {
       <main className="public-wrap">
         <div className="welcome-grid">
           <div className="welcome-intro">
-            <h1>Two servers.<br/><em>One thread.</em></h1>
+            <h1>Welcome to <em>Splitter</em></h1>
             <p>Splitter is a social network where you can follow people, share posts and reply across independently run servers.</p>
             <a className="public-action" href="?page=explore" onClick={e=>{
               if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
@@ -65,7 +66,11 @@ export default function LandingPage(props) {
           <FederationExample/>
         </div>
         <section className="welcome-guide" aria-label="About Splitter">
-          <h2>Using Splitter</h2>
+          <div><h2>Using Splitter</h2>
+            <a href="https://github.com/EliteGamer007/splitter/blob/main/docs/TWO_PEERS.md" target="_blank" rel="noopener noreferrer">
+              Two-server test <ArrowUpRight size={14}/>
+            </a>
+          </div>
           <div>
             <details><summary>What’s public?</summary>
               <p>Anyone can read public posts, open a thread or browse a topic. Sign in to reply, follow someone or choose a smaller audience for your own posts.</p>

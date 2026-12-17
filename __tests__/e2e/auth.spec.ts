@@ -3,6 +3,10 @@ test('guest navigation, logo, URL refresh and back work without waking any backe
  const requests:string[]=[];
  await page.route('**/api/v1/**',route=>{requests.push(route.request().url());return route.fulfill({status:503,json:{error:'Fixture API asleep'}});});
  await page.goto('/');
+ await expect(page.getByRole('heading',{name:/Welcome to Splitter/i})).toBeVisible();
+ const logo=page.getByRole('button',{name:'Splitter home'}).locator('img');
+ await expect(logo).toHaveAttribute('src','/logo.png');
+ await expect.poll(()=>logo.evaluate(img=>(img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
  await expect(page.getByRole('button',{name:/get started/i}).first()).toBeVisible();
  await page.getByRole('button',{name:/get started/i}).first().click();
  await expect(page).toHaveURL(/page=signup/);

@@ -30,14 +30,14 @@
 .public-shell .public-action { display: inline-flex; padding: 15px 22px; gap: 22px; font-size: 16px; background: var(--action); color: var(--on-action); }
 .public-shell .public-action:hover { color: var(--on-action); filter: brightness(.92); }
 .public-bar { gap: 26px; min-height: 84px; border-bottom: 1px solid var(--rule); }
-.public-bar .public-brand { margin-right: auto; font-size: 21px; font-weight: 750; letter-spacing: -.045em; gap: 2px; }
-.public-brand img { margin-left: -9px; }
-[data-theme=dark] .public-brand img { filter: invert(1) hue-rotate(180deg); }
+.public-bar .public-brand { margin-right: auto; }
+
+
 .public-footer { margin-top: auto; padding-block: 28px; color: var(--quiet); gap: 22px; font-size: 14px; }
 .public-footer span { margin-right: auto; font-weight: 650; }
 .welcome-grid { display: grid; grid-template-columns: 1fr 48%; gap: 5%; align-items: center; padding-block: clamp(46px,7vw,96px); }
 .welcome-intro h1 { font-size: clamp(44px,6.1vw,82px); letter-spacing: -.06em; font-weight: 650; line-height: 1.05; }
-.welcome-intro h1 em { font: italic 1.09em/1.03 Georgia,serif; color: var(--link); letter-spacing: -.055em; }
+.welcome-intro h1 em { display: block; font: italic 1.09em/1.03 Georgia,serif; color: var(--link); letter-spacing: -.055em; }
 .welcome-intro p { max-width: 405px; margin: 26px 0 32px; color: var(--quiet); font-size: clamp(17px,1.55vw,20px); line-height: 1.6; }
 .welcome-intro small { display: block; color: var(--quiet); margin-top: 12px; }
 .example { border-radius: 20px; border: 1px solid var(--rule); overflow: hidden; background: var(--paper); box-shadow: 0 12px 35px #17172809; }
@@ -60,7 +60,6 @@
 .example-step p { margin-top: 6px; color: var(--quiet); font-size: 14px; min-height: 3.1em; }
 .example-controls { margin-top: 18px; gap: 6px; }
 .example-controls .public-outline { min-width: 142px; background: var(--paper); }
-.example-controls a { gap: 3px; color: var(--link); margin-right: auto; font-size: 13px; }
 .example-controls a:hover, .public-footer a:hover { text-decoration: underline; }
 .welcome-guide { border-block: 1px solid var(--rule); display: grid; grid-template-columns: 35% auto; padding: 16px 0; }
 .welcome-guide h2 { font-size: 24px; letter-spacing: -.05em; font-weight: 600; margin-top: 10px; }
@@ -86,8 +85,6 @@
   .welcome-guide h2 { margin-block: 6px; }
   .public-footer { gap: 14px; }
   .public-shell .public-outline { padding-inline: 10px; }
-  .public-bar .public-brand { font-size: 19px; }
-  .public-bar .public-brand img { width: 40px; }
   .public-bar button, .public-footer a { font-size: 13px; }
 }
 @media (max-width: 430px) {
@@ -99,9 +96,27 @@
   .example-step h2 { font-size: 15px; }
 }
 @media (max-width: 365px) {
-  .example-controls { flex-wrap: wrap; }
-  .example-controls a { width: 100%; margin-bottom: 6px; }
-  .public-bar .public-brand img { width: 28px; }
+  .example-controls { gap:2px; }
+
   .public-footer span { display:none; }
   .public-bar button { font-size: 12px; }
+}
+
+.public-bar .public-outline,.public-shell .public-action,.example-controls .public-outline { border-radius:30px; }
+.public-bar .public-outline,.example-controls .public-outline { background:var(--action); color:var(--on-action); }
+.public-bar .public-outline:hover:not(:disabled),.example-controls .public-outline:hover:not(:disabled) { color:var(--ink); }
+.welcome-guide a { display:inline-flex; gap:5px; align-items:center; color:var(--link); margin:8px 0; }
+.welcome-guide a:hover { text-decoration:underline; }
+.step-marks { display:flex; gap:4px; margin-right:auto; align-items:center; }
+.step-marks button { min-width:22px; padding-block:14px; }
+.step-marks button::after { content:''; height:4px; width:100%; border-radius:3px; background:var(--rule); }
+.step-marks button[aria-current]::after,.step-marks button:hover::after { background:var(--link); }
+@media(max-width:430px){
+  .welcome-grid { gap:25px; padding-block:27px; }
+  .welcome-intro p { font-size:16px; line-height:1.45; margin:13px 0 18px; }
+  .welcome-intro small { margin-top:7px; }
+  .public-shell .public-action { padding:12px 19px; font-size:15px; }
+  .step-marks { gap:3px; }
+  .step-marks button { min-width:16px; }
+  .example-controls { margin-top:10px; }
 }
