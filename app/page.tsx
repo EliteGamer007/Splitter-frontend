@@ -262,15 +262,23 @@ export default function App() {
           ⚠️ Backend not connected. Please check your internet connection or try again later.
         </div>
       )}
-      {displayPage === 'not-found' && <main className="p-8"><h1>Page not found</h1><button onClick={() => navigateTo('landing')}>Return to Splitter</button></main>}
-      {displayPage === 'forbidden' && <main className="p-8"><h1>Permission required</h1><button onClick={() => navigateTo('home')}>Return home</button></main>}
+      {(displayPage === 'not-found' || displayPage === 'forbidden') && (
+        <main className="split-section section-notice">
+          <img src="/sunrise.svg" width="500" height="112" alt=""/>
+          <h1>{displayPage === 'forbidden' ? 'Permission required' : 'Page not found'}</h1>
+          <p>{displayPage === 'forbidden' ? 'Your account doesn’t have access to this page.' : 'Check the address or return to Splitter to find a conversation.'}</p>
+          <button onClick={()=>navigateTo(isAuthenticated ? 'home' : 'landing')}>
+            {isAuthenticated ? 'Return home' : 'Return to Splitter'}
+          </button>
+        </main>
+      )}
       {displayPage === 'explore' && <ExplorePage key={JSON.stringify(explore)} {...sharedProps} query={explore}/> }
       {displayPage === 'landing' && <LandingPage {...sharedProps} />}
       {displayPage === 'instances' && <InstancePage {...sharedProps} />}
       {displayPage === 'signup' && <SignupPage {...sharedProps} />}
       {displayPage === 'login' && <LoginPage {...sharedProps} />}
       {displayPage === 'home' && <HomePage {...sharedProps} initialTab={homeTab} />}
-      {displayPage === 'profile' && <ProfilePage {...sharedProps} viewingUserId={viewingUserId} viewingRemoteUser={viewingRemoteUser} />}
+      {displayPage === 'profile' && <ProfilePage key={viewingUserId || viewingRemoteUser?.username || 'own'} {...sharedProps} viewingUserId={viewingUserId} viewingRemoteUser={viewingRemoteUser} />}
       {displayPage === 'thread' && <ThreadPage {...sharedProps} postId={selectedThreadPostId} postData={selectedThreadPostData} />}
       {displayPage === 'dm' && <DMPage {...sharedProps} userData={userData} selectedUser={selectedDMUser} />}
       {displayPage === 'security' && <SecurityPage {...sharedProps} />}

@@ -1,12 +1,12 @@
 'use client';
 import { FeedLoading } from '@/components/ui/SplitterLoading';
-import { Sun, Moon, ArrowLeft, Heart } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import ProtectedImage from '@/components/ui/ProtectedImage';
 
 
 import { scopedStorageKey } from '@/lib/browserState';
 import { useState, useEffect } from 'react';
-import { useTheme } from '@/components/ui/theme-provider';
+import SectionHeader from '@/components/ui/SectionHeader';
 import { postApi } from '@/lib/api';
 import SafeHTMLDisplay from '@/components/ui/SafeHTMLDisplay';
 import '../styles/ThreadPage.css';
@@ -149,8 +149,6 @@ const ReplyItem = ({
 };
 
 export default function ThreadPage({ onNavigate, postId, postData, userData }) {
-  const { theme, toggleTheme } = useTheme();
-  const isDarkMode = theme === 'dark';
 
   const [post, setPost] = useState(null);
   const [flatReplies,setFlatReplies] = useState([]);
@@ -322,17 +320,9 @@ export default function ThreadPage({ onNavigate, postId, postData, userData }) {
   };
 
   return (
-    <div className="thread-container">
+    <div className="thread-container split-section">
       {/* Top Bar */}
-      <div className="thread-navbar">
-        <button className="nav-back-btn" onClick={() => onNavigate('home')}>
-          ← Back
-        </button>
-        <span className="nav-title">Thread</span>
-        <button className="nav-theme-btn" aria-label="Toggle color theme" onClick={toggleTheme}>
-          {isDarkMode ? <Sun size={18}/> : <Moon size={18}/>}
-        </button>
-      </div>
+      <SectionHeader title="Thread" onNavigate={onNavigate}/>
 
       <div className="thread-content">
 

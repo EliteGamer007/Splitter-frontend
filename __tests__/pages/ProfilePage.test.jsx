@@ -1,10 +1,11 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ProfilePage from '../../components/pages/ProfilePage';
 
 // Mocking the API calls
 jest.mock('@/lib/api', () => ({
+    circleApi: {getCircle: jest.fn(async () => [])},
     followApi: {
         getStatus: jest.fn(async () => ({status:'none'})),
         getRequests: jest.fn(async () => ({requests:[]})),
@@ -20,7 +21,7 @@ jest.mock('@/lib/api', () => ({
         uploadAvatar: jest.fn()
     },
     postApi: {
-        getUserPosts: jest.fn(() => Promise.resolve([{}, {}]))
+        getUserPosts: jest.fn(() => Promise.resolve([{id:'1'}, {id:'2'}]))
     },
     getCurrentInstance: jest.fn(() => ({ url: 'http://localhost:3000' })),
     resolveMediaUrl: jest.fn(url => url)
@@ -45,7 +46,7 @@ describe('ProfilePage Stats rendering', () => {
         
         // Wait for profile data to load
         await waitFor(() => {
-            expect(screen.getByDisplayValue('Alice Decent')).toBeInTheDocument();
+            expect(screen.getByRole('heading',{name:'Alice Decent'})).toBeInTheDocument();
         });
         
         expect(screen.getByText(/@alice_crypto/i)).toBeInTheDocument();
@@ -57,7 +58,13 @@ describe('ProfilePage Stats rendering', () => {
             expect(screen.getByText('2')).toBeInTheDocument();
         });
         
-        // Use getAllByText for bio because it appears in both view and edit modes
+        expect(screen.queryByLabelText('Display name')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button',{name:'Edit profile'}));
+        expect(screen.getByDisplayValue('Alice Decent')).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('Display name'),{target:{value:'Draft'}});
+        fireEvent.click(screen.getByRole('button',{name:'Cancel editing'}));
+        fireEvent.click(screen.getByRole('button',{name:'Edit profile'}));
+        expect(screen.getByDisplayValue('Alice Decent')).toBeInTheDocument();
         const bioElements = screen.getAllByText('Decentralized web enthusiast.');
         expect(bioElements.length).toBeGreaterThan(0);
     });

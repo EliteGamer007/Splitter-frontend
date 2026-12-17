@@ -1,4 +1,5 @@
 'use client';
+import SectionHeader from '@/components/ui/SectionHeader';
 import { keyStorageGet, keyStorageSet, keyStorageRemove } from '@/lib/browserState';
 import { loadKeyPair, exportRecoveryFile, importRecoveryFile, acceptRecoveryKeys, keyFingerprint, validateKeyPair } from '@/lib/crypto';
 
@@ -11,7 +12,7 @@ import { generateKeyPair, sign } from '@/lib/ed25519-browser';
 import LockIcon, { UnlockIcon } from '@/components/ui/LockIcon';
 
 export default function SecurityPage({ onNavigate, userData, updateUserData }) {
-  const { theme, toggleTheme } = useTheme();
+  const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
   const [showRecoveryCode, setShowRecoveryCode] = useState(false);
   const [copiedField, setCopiedField] = useState(null);
@@ -70,7 +71,7 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
   // ─── Initialize Key Handler (for accounts with no key yet) ──────────────
   const handleInitializeKey = async () => {
     const confirmed = window.confirm(
-      '🔑 Add Signing Key\n\nThis will generate a new Ed25519 key pair and register your public key with the server.\n\nYour private key stays only in this browser. Continue?'
+      'Add Signing Key\n\nThis will generate a new Ed25519 key pair and register your public key with the server.\n\nYour private key stays only in this browser. Continue?'
     );
     if (!confirmed) return;
 
@@ -110,7 +111,7 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
       return;
     }
     const confirmed = window.confirm(
-      '🔄 Rotate Signing Key\n\nThis will generate a new key pair and replace your current one. Continue?'
+      'Rotate Signing Key\n\nThis will generate a new key pair and replace your current one. Continue?'
     );
     if (!confirmed) return;
 
@@ -169,7 +170,7 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
   // ─── Revoke Key Handler ───────────────────────────────────────────
   const handleRevokeKey = async () => {
     const confirmed = window.confirm(
-      '⚠️ Revoke Signing Key\n\nThis will permanently disable your current signing key and move it to the revocation list. You will not be able to sign messages until you initialize a new key.\n\nContinue?'
+      'Revoke Signing Key\n\nThis will permanently disable your current signing key and move it to the revocation list. You will not be able to sign messages until you initialize a new key.\n\nContinue?'
     );
     if (!confirmed) return;
 
@@ -246,78 +247,13 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
   };
 
   return (
-    <div className="security-container" style={{ background: 'var(--bg-primary)', color: 'var(--text-primary)', minHeight: '100vh' }}>
-      {/* Navigation */}
-      <div className="security-navbar">
-        <button
-          className="nav-button back-button"
-          onClick={() => onNavigate('home')}
-        >
-          ← Back
-        </button>
-        <h1 className="navbar-title">Security Dashboard</h1>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <button
-            className="nav-btn-profile"
-            onClick={() => onNavigate('profile')}
-            style={{
-              padding: '8px 12px',
-              background: isDarkMode ? 'rgba(0, 217, 255, 0.1)' : 'rgba(100, 100, 100, 0.1)',
-              border: `1px solid ${isDarkMode ? '#00d9ff' : '#666'}`,
-              color: isDarkMode ? '#00d9ff' : '#333',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '500'
-            }}
-          >
-            Profile
-          </button>
-          <button
-            className="nav-btn-profile"
-            onClick={() => onNavigate('dm')}
-            style={{
-              padding: '8px 12px',
-              background: isDarkMode ? 'rgba(0, 217, 255, 0.1)' : 'rgba(100, 100, 100, 0.1)',
-              border: `1px solid ${isDarkMode ? '#00d9ff' : '#666'}`,
-              color: isDarkMode ? '#00d9ff' : '#333',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '500'
-            }}
-          >
-            💬 Messages
-          </button>
-          <button
-            className="nav-btn-profile"
-            onClick={toggleTheme}
-            title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            style={{
-              padding: '8px 12px',
-              background: isDarkMode ? 'rgba(0, 217, 255, 0.1)' : 'rgba(100, 100, 100, 0.1)',
-              border: `1px solid ${isDarkMode ? '#00d9ff' : '#666'}`,
-              color: isDarkMode ? '#00d9ff' : '#333',
-              borderRadius: '6px',
-              cursor: 'pointer'
-            }}
-          >
-            {isDarkMode ? '🌞' : '🌙'}
-          </button>
-        </div>
-      </div>
-
+    <div className="security-container split-section">
+      <SectionHeader title="Security" pages={['dm','profile']} onNavigate={onNavigate}/>
       <div className="security-content">
-        {/* Intro Banner */}
-        <div className="security-banner" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}>
-          <div className="banner-icon">🔐</div>
-          <div className="banner-text">
-            <h2 style={{ color: 'var(--text-primary)' }}>Client-Side Key Custody</h2>
-            <p style={{ color: 'var(--text-secondary)' }}>
-              This device controls your identity. Your private key is stored
-              only on this device. Losing access means losing your account.
-            </p>
-          </div>
+        <div className="security-banner">
+          <h2>Privacy and recovery</h2>
+          <p>Choose who can reach you. Before switching devices, export your identity keys and keep the recovery file and passphrase somewhere safe.</p>
+          <a href="#key-actions">Go to recovery options ↓</a>
         </div>
 
         {/* Privacy Settings Card - NEW */}
@@ -332,20 +268,20 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
                 <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Who can see your new posts by default</div>
               </div>
               <select
-                value={defaultVisibility}
+                aria-label="Default post visibility" value={defaultVisibility}
                 onChange={(e) => setDefaultVisibility(e.target.value)}
                 style={{
                   padding: '8px 12px',
-                  background: isDarkMode ? '#1a1a2e' : '#f5f5f5',
+                  background: 'var(--surface)',
                   border: '1px solid var(--border-color)',
-                  color: isDarkMode ? '#e0e0e0' : '#333',
+                  color: 'var(--ink)',
                   borderRadius: '6px',
                   cursor: 'pointer',
                   minWidth: '150px'
                 }}
               >
-                <option value="public" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}>🌐 Public</option>
-                <option value="followers" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}>👥 Followers Only</option>
+                <option value="public" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}>Public</option>
+                <option value="followers" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}>Followers Only</option>
                 <option value="circle" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}>Circle Only</option>
               </select>
             </div>
@@ -357,21 +293,21 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
                 <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Control who can send you direct messages</div>
               </div>
               <select
-                value={messagePrivacy}
+                aria-label="Message privacy" value={messagePrivacy}
                 onChange={(e) => setMessagePrivacy(e.target.value)}
                 style={{
                   padding: '8px 12px',
-                  background: isDarkMode ? '#1a1a2e' : '#f5f5f5',
+                  background: 'var(--surface)',
                   border: '1px solid var(--border-color)',
-                  color: isDarkMode ? '#e0e0e0' : '#333',
+                  color: 'var(--ink)',
                   borderRadius: '6px',
                   cursor: 'pointer',
                   minWidth: '150px'
                 }}
               >
-                <option value="everyone" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}>🌐 Everyone</option>
-                <option value="followers" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}>👥 Followers Only</option>
-                <option value="none" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}>🚫 No One</option>
+                <option value="everyone" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}>Everyone</option>
+                <option value="followers" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}>Followers Only</option>
+                <option value="none" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}>No One</option>
               </select>
             </div>
 
@@ -382,12 +318,12 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
                 <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Require approval for new followers</div>
               </div>
               <button
-                onClick={() => setAccountLocked(!accountLocked)}
+                aria-pressed={accountLocked} onClick={() => setAccountLocked(!accountLocked)}
                 style={{
                   padding: '8px 16px',
                   background: accountLocked ? 'rgba(0,255,136,0.2)' : 'rgba(255,68,68,0.1)',
-                  border: `1px solid ${accountLocked ? '#00ff88' : '#ff4444'}`,
-                  color: accountLocked ? '#00ff88' : '#ff4444',
+                  border: `1px solid ${accountLocked ? 'var(--link)' : 'var(--danger)'}`,
+                  color: accountLocked ? 'var(--link)' : 'var(--danger)',
                   borderRadius: '6px',
                   cursor: 'pointer',
                   fontWeight: '600',
@@ -406,7 +342,7 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
                 padding: '12px 24px',
                 background: 'var(--accent-gradient)',
                 border: 'none',
-                color: isDarkMode ? '#000' : '#fff',
+                color: 'var(--on-action)',
                 borderRadius: '8px',
                 cursor: isSaving ? 'not-allowed' : 'pointer',
                 fontWeight: '600',
@@ -415,55 +351,30 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
                 opacity: isSaving ? 0.7 : 1
               }}
             >
-              {isSaving ? 'Saving...' : '💾 Save Privacy Settings'}
+              {isSaving ? 'Saving...' : 'Save Privacy Settings'}
             </button>
           </div>
         </div>
 
-        {/* Identity Status Card */}
-        <div className="status-card" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
-          <h3 className="card-title" style={{ color: 'var(--text-primary)' }}>Identity Status</h3>
-          <div className="status-items">
-            <div className="status-item">
-              <div className="status-check" style={{ color: 'var(--success-green)' }}>✔</div>
-              <div className="status-text">
-                <div className="status-label" style={{ color: 'var(--text-primary)' }}>Private Key Present</div>
-                <div className="status-sublabel" style={{ color: 'var(--text-secondary)' }}>Stored in IndexedDB</div>
-              </div>
-            </div>
+        <section className="status-card">
+          <h3 className="card-title">Identity</h3>
+          <p>{hasPublicKey ? 'Your account has a registered public key.' : 'No registered public key is available.'}</p>
+          <p>Private keys belong to this browser. Keep a recovery file for use on another device.</p>
+        </section>
 
-            <div className="status-item">
-              <div className="status-check" style={{ color: 'var(--success-green)' }}>✔</div>
-              <div className="status-text">
-                <div className="status-label" style={{ color: 'var(--text-primary)' }}>Public Key Registered</div>
-                <div className="status-sublabel" style={{ color: 'var(--text-secondary)' }}>On your home instance</div>
-              </div>
-            </div>
-
-            <div className="status-item">
-              <div className="status-check" style={{ color: 'var(--success-green)' }}>✔</div>
-              <div className="status-text">
-                <div className="status-label" style={{ color: 'var(--text-primary)' }}>Recovery File Exported</div>
-                <div className="status-sublabel" style={{ color: 'var(--text-secondary)' }}>Download available below</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Key Information Card */}
         <div className="key-info-card" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
           <h3 className="card-title" style={{ color: 'var(--text-primary)' }}>Key Information</h3>
 
           {/* DID */}
           <div className="key-field">
             <label className="key-label" style={{ color: 'var(--text-secondary)' }}>Decentralized Identifier (DID)</label>
-            <div className="key-value-container" style={{ background: isDarkMode ? '#1a1a2e' : '#f5f5f5', border: '1px solid var(--border-color)' }}>
-              <code className="key-value" style={{ color: isDarkMode ? '#e0e0e0' : '#333', background: 'transparent' }}>{did}</code>
+            <div className="key-value-container" style={{ background: 'var(--surface)', border: '1px solid var(--border-color)' }}>
+              <code className="key-value" style={{ color: 'var(--ink)', background: 'transparent' }}>{did}</code>
               <button
                 className={`copy-button ${copiedField === 'did' ? 'copied' : ''}`}
                 onClick={() => handleCopyToClipboard(did, 'did')}
                 title="Copy to clipboard"
-                style={{ background: 'var(--primary-cyan)', color: isDarkMode ? '#000' : '#fff' }}
+                style={{ background: 'var(--action)', color: 'var(--on-action)' }}
               >
                 {copiedField === 'did' ? '✓ Copied' : 'Copy'}
               </button>
@@ -473,15 +384,15 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
           {/* Public Key Fingerprint */}
           <div className="key-field">
             <label className="key-label" style={{ color: 'var(--text-secondary)' }}>Public Key Fingerprint (SHA-256)</label>
-            <div className="key-value-container" style={{ background: isDarkMode ? '#1a1a2e' : '#f5f5f5', border: '1px solid var(--border-color)' }}>
-              <code className="key-value" style={{ color: isDarkMode ? '#e0e0e0' : '#333', background: 'transparent' }}>{publicKeyFingerprint}</code>
+            <div className="key-value-container" style={{ background: 'var(--surface)', border: '1px solid var(--border-color)' }}>
+              <code className="key-value" style={{ color: 'var(--ink)', background: 'transparent' }}>{publicKeyFingerprint}</code>
               <button
                 className={`copy-button ${copiedField === 'fingerprint' ? 'copied' : ''}`}
                 onClick={() =>
                   handleCopyToClipboard(publicKeyFingerprint, 'fingerprint')
                 }
                 title="Copy to clipboard"
-                style={{ background: 'var(--primary-cyan)', color: isDarkMode ? '#000' : '#fff' }}
+                style={{ background: 'var(--action)', color: 'var(--on-action)' }}
               >
                 {copiedField === 'fingerprint' ? '✓ Copied' : 'Copy'}
               </button>
@@ -490,11 +401,11 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
 
           {/* Recovery Code */}
           <div className="key-field">
-            <label className="key-label" style={{ color: 'var(--text-secondary)' }}>Recovery Code</label>
+            <label className="key-label" style={{ color: 'var(--text-secondary)' }}>Recovery instructions</label>
             <div className="recovery-code-section">
               {showRecoveryCode ? (
-                <div className="key-value-container" style={{ background: isDarkMode ? '#1a1a2e' : '#f5f5f5', border: '1px solid var(--border-color)' }}>
-                  <code className="key-value recovery-code" style={{ color: isDarkMode ? '#e0e0e0' : '#333', background: 'transparent' }}>
+                <div className="key-value-container" style={{ background: 'var(--surface)', border: '1px solid var(--border-color)' }}>
+                  <code className="key-value recovery-code" style={{ color: 'var(--ink)', background: 'transparent' }}>
                     {recoveryCode}
                   </code>
                   <button
@@ -502,7 +413,7 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
                     onClick={() =>
                       handleCopyToClipboard(recoveryCode, 'recovery')
                     }
-                    style={{ background: 'var(--primary-cyan)', color: isDarkMode ? '#000' : '#fff' }}
+                    style={{ background: 'var(--action)', color: 'var(--on-action)' }}
                   >
                     {copiedField === 'recovery' ? '✓ Copied' : 'Copy'}
                   </button>
@@ -513,7 +424,7 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
                   onClick={() => setShowRecoveryCode(true)}
                   style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}
                 >
-                  👁 Reveal Code
+                  Show recovery instructions
                 </button>
               )}
             </div>
@@ -521,7 +432,7 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
         </div>
 
         {/* Key Actions Card */}
-        <div className="actions-card" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
+        <div id="key-actions" className="actions-card" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
           <h3 className="card-title" style={{ color: 'var(--text-primary)' }}>Key Actions</h3>
 
           {/* Rotation result banner */}
@@ -530,9 +441,9 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
               padding: '12px 16px',
               marginBottom: '16px',
               borderRadius: '8px',
-              background: rotationResult.success ? 'rgba(0,255,136,0.1)' : 'rgba(255,68,68,0.1)',
-              border: `1px solid ${rotationResult.success ? '#00ff88' : '#ff4444'}`,
-              color: rotationResult.success ? '#00ff88' : '#ff4444',
+              background: rotationResult.success ? 'var(--wash)' : 'rgba(255,68,68,0.1)',
+              border: `1px solid ${rotationResult.success ? 'var(--link)' : 'var(--danger)'}`,
+              color: rotationResult.success ? 'var(--link)' : 'var(--danger)',
               fontSize: '14px'
             }}>
               {rotationResult.success ? '✅ ' : '❌ '}{rotationResult.message}
@@ -552,9 +463,9 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
             <button
               className="action-btn primary"
               onClick={async () => { try { const keys = await loadKeyPair(); if (!keys) throw new Error('No keys on this device. Import your recovery file first.'); const passphrase = window.prompt('Recovery passphrase (at least 12 characters)'); await exportRecoveryFile(keys,userData.username,userData.server,passphrase); } catch(e) { setRotationResult({success:false,message:e.message}); } }}
-              style={{ background: 'var(--accent-gradient)', color: isDarkMode ? '#000' : '#fff', border: 'none' }}
+              style={{ background: 'var(--accent-gradient)', color: 'var(--on-action)', border: 'none' }}
             >
-              📥 Export Recovery File
+              Export Recovery File
             </button>
 
             <button
@@ -565,9 +476,9 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
                 ? 'Generate a new Ed25519 key pair, signed by your current key'
                 : 'Generate an Ed25519 key pair and register your public key'}
               style={{
-                background: hasPublicKey ? 'rgba(0,217,255,0.15)' : 'rgba(0,255,136,0.15)',
-                border: `1px solid ${hasPublicKey ? '#00d9ff' : '#00ff88'}`,
-                color: hasPublicKey ? '#00d9ff' : '#00ff88',
+                background: hasPublicKey ? 'var(--wash)' : 'var(--wash)',
+                border: `1px solid ${hasPublicKey ? 'var(--link)' : 'var(--link)'}`,
+                color: hasPublicKey ? 'var(--link)' : 'var(--link)',
                 cursor: isRotating ? 'not-allowed' : 'pointer',
                 opacity: isRotating ? 0.7 : 1,
               }}
@@ -575,8 +486,8 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
               {isRotating
                 ? '⏳ Working…'
                 : hasPublicKey
-                  ? '🔄 Rotate Key'
-                  : '🔑 Initialize Key'}
+                  ? 'Rotate Key'
+                  : 'Initialize Key'}
             </button>
 
             <button
@@ -586,8 +497,8 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
               title={hasPublicKey ? 'Permanently disable current signing key' : 'No key to revoke'}
               style={{
                 background: 'rgba(255,68,68,0.15)',
-                border: '1px solid #ff4444',
-                color: '#ff4444',
+                border: '1px solid var(--danger)',
+                color: 'var(--danger)',
                 cursor: !hasPublicKey || isRotating ? 'not-allowed' : 'pointer',
                 opacity: !hasPublicKey || isRotating ? 0.7 : 1
               }}
@@ -600,7 +511,7 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
         {/* Revocation List */}
         {hasPublicKey && (
           <div className="status-card" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', marginTop: '0' }}>
-            <h3 className="card-title" style={{ color: 'var(--text-primary)' }}>🔐 Key Revocation List</h3>
+            <h3 className="card-title" style={{ color: 'var(--text-primary)' }}>Key Revocation List</h3>
 
             {/* Active Key */}
             <div style={{ marginBottom: '16px' }}>
@@ -613,15 +524,15 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
                 display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap'
               }}>
                 <span style={{
-                  background: '#00ff88', color: '#000', borderRadius: '4px',
+                  background: 'var(--link)', color: '#000', borderRadius: '4px',
                   padding: '2px 8px', fontSize: '10px', fontWeight: 700, flexShrink: 0
                 }}>🟢 ACTIVE</span>
-                <code style={{ color: '#00ff88', wordBreak: 'break-all', flexGrow: 1 }}>
+                <code style={{ color: 'var(--link)', wordBreak: 'break-all', flexGrow: 1 }}>
                   {livePublicKey?.substring(0, 44)}…
                 </code>
                 <button
                   onClick={() => handleCopyToClipboard(livePublicKey, 'activekey')}
-                  style={{ background: 'transparent', border: '1px solid rgba(0,255,136,0.4)', color: '#00ff88', borderRadius: '4px', padding: '2px 8px', fontSize: '11px', cursor: 'pointer' }}
+                  style={{ background: 'transparent', border: '1px solid rgba(0,255,136,0.4)', color: 'var(--link)', borderRadius: '4px', padding: '2px 8px', fontSize: '11px', cursor: 'pointer' }}
                 >
                   {copiedField === 'activekey' ? '✓' : 'Copy'}
                 </button>
@@ -635,7 +546,7 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
             {isLoadingHistory ? (
               <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Loading…</div>
             ) : revokedKeys.length === 0 ? (
-              <div style={{ color: 'var(--text-secondary)', fontSize: '13px', padding: '10px', background: isDarkMode ? '#1a1a2e' : '#f5f5f5', borderRadius: '8px' }}>
+              <div style={{ color: 'var(--text-secondary)', fontSize: '13px', padding: '10px', background: 'var(--surface)', borderRadius: '8px' }}>
                 No revoked keys — your original key is still your only key.
               </div>
             ) : (
@@ -647,7 +558,7 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                       <span style={{
-                        background: '#ff4444', color: '#fff', borderRadius: '4px',
+                        background: 'var(--danger)', color: 'var(--ink)', borderRadius: '4px',
                         padding: '2px 8px', fontSize: '10px', fontWeight: 700, flexShrink: 0
                       }}>🔴 REVOKED</span>
                       <span style={{
@@ -700,7 +611,7 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
                   onChange={e => { setCheckKeyInput(e.target.value); setCheckKeyResult(null); }}
                   style={{
                     flex: 1, minWidth: '200px', padding: '8px 12px', borderRadius: '6px', fontSize: '12px',
-                    background: isDarkMode ? '#1a1a2e' : '#f5f5f5',
+                    background: 'var(--surface)',
                     border: '1px solid var(--border-color)', color: 'var(--text-primary)', outline: 'none'
                   }}
                 />
@@ -728,7 +639,7 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
                   }}
                   style={{
                     padding: '8px 16px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer',
-                    background: 'var(--primary-cyan)', color: '#000', border: 'none', fontWeight: 600,
+                    background: 'var(--action)', color: '#000', border: 'none', fontWeight: 600,
                     opacity: !checkKeyInput.trim() || isCheckingKey ? 0.5 : 1
                   }}
                 >
@@ -738,11 +649,11 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
               {checkKeyResult && (
                 <div style={{
                   marginTop: '8px', padding: '8px 12px', borderRadius: '6px', fontSize: '12px',
-                  background: checkKeyResult.revoked ? 'rgba(255,68,68,0.1)' : checkKeyResult.status === 'error' ? 'rgba(255,170,0,0.1)' : 'rgba(0,255,136,0.1)',
-                  border: `1px solid ${checkKeyResult.revoked ? '#ff4444' : checkKeyResult.status === 'error' ? '#ffaa00' : '#00ff88'}`,
-                  color: checkKeyResult.revoked ? '#ff4444' : checkKeyResult.status === 'error' ? '#ffaa00' : '#00ff88'
+                  background: checkKeyResult.revoked ? 'rgba(255,68,68,0.1)' : checkKeyResult.status === 'error' ? 'rgba(255,170,0,0.1)' : 'var(--wash)',
+                  border: `1px solid ${checkKeyResult.revoked ? 'var(--danger)' : checkKeyResult.status === 'error' ? '#ffaa00' : 'var(--link)'}`,
+                  color: checkKeyResult.revoked ? 'var(--danger)' : checkKeyResult.status === 'error' ? '#ffaa00' : 'var(--link)'
                 }}>
-                  {checkKeyResult.status === 'error' ? '⚠️ Could not check key status' :
+                  {checkKeyResult.status === 'error' ? 'Could not check key status' :
                     checkKeyResult.revoked ? '🔴 REVOKED — this key has been rotated out' :
                       '🟢 ACTIVE — this key is not in the revocation list'}
                 </div>
@@ -755,11 +666,9 @@ export default function SecurityPage({ onNavigate, userData, updateUserData }) {
         <div className="security-tips-card" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
           <h3 className="card-title" style={{ color: 'var(--text-primary)' }}>Security Tips</h3>
           <ul className="tips-list" style={{ color: 'var(--text-secondary)' }}>
-            <li>Never share your recovery code with anyone</li>
-            <li>Save your recovery file in a secure location</li>
-            <li>Clear browser cache if using a shared device</li>
-            <li>Your private key never leaves this device</li>
-            <li>Losing your private key means losing permanent access</li>
+            <li>Keep your recovery file and its passphrase separate.</li>
+            <li>Export a recovery file before clearing this browser’s storage.</li>
+            <li>Sign out when you finish using a shared device.</li>
           </ul>
         </div>
       </div>

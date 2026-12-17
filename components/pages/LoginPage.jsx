@@ -1,10 +1,11 @@
 'use client';
 
+import SplitterLogo from '@/components/ui/SplitterLogo';
 import { Sun, Moon } from 'lucide-react';
-import '../styles/Account.css';
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/components/ui/theme-provider';
 import '../styles/LoginPage.css';
+import '../styles/Account.css';
 import { authApi, userApi, setApiBase, getCurrentInstance, cancelPendingRequests } from '@/lib/api';
 import { getStoredKeyPair, signChallenge, importRecoveryFile, ensureEncryptionKeys, acceptRecoveryKeys, knownIdentities } from '@/lib/crypto';
 
@@ -245,6 +246,7 @@ export default function LoginPage({ onNavigate, updateUserData, setIsAuthenticat
             >
               ← Back
             </button>
+            <SplitterLogo/>
             <button
               onClick={toggleTheme} title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"} aria-label="Toggle color theme" className="account-theme">
               {isDarkMode ? <Sun size={18}/> : <Moon size={18}/>}

@@ -23,6 +23,7 @@ export default function InstancePage(props) {
     <div className="public-shell">
       <PublicHeader {...props}/>
       <main className="public-wrap server-directory">
+        <img className="directory-skyline" src="/neighborhood.svg" alt=""/>
         <h1>Choose a server</h1>
         <p>Your account lives on one server. You can still follow people and reply to public posts on connected servers.</p>
         {servers.map(server=><section key={server.name}>

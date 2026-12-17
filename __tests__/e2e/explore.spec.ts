@@ -84,6 +84,10 @@ test('inbox contains a failed avatar, preserves older text and isolates drafts',
   const input = page.locator('textarea.message-input');
   await input.fill('only for Alice');
   if(isMobile) await page.getByLabel('Back to inbox').click();
+  const filter = page.getByRole('searchbox',{name:'Filter inbox'});
+  await filter.fill('bob');
+  await expect(page.locator('.dm-row')).toHaveCount(1);
+  await filter.clear();
   await page.locator('.dm-row').filter({hasText:'@bob'}).click();
   await expect(page.getByText('Older text for bob')).toBeVisible();
   await expect(input).toHaveValue('');

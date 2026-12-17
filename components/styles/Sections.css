@@ -1,0 +1,57 @@
+/* Shared shell for signed-in destinations. Keep page styles out of the feed. */
+.split-section {
+  --ink:var(--text-primary);
+  --paper:var(--bg-secondary);
+  --surface:color-mix(in srgb,var(--bg-primary) 65%,var(--paper));
+  --line:color-mix(in srgb,var(--ink) 13%,var(--bg-primary));
+  --muted:color-mix(in srgb,var(--ink) 68%,var(--bg-primary));
+  --link:#096c67; --action:#093f3d; --on-action:#fffaf5; --danger:#a33826;
+  --wash:color-mix(in srgb,var(--link) 9%,var(--paper));
+  --accent-1:var(--link); --accent-2:var(--link); --accent-gradient:var(--action);
+  --border-color:var(--line); --text-secondary:var(--muted);
+  --btn-text:var(--on-action);
+  background:var(--surface); color:var(--ink); font-size:15px; min-height:100dvh;
+}
+[data-theme=dark] .split-section {
+  --ink:#f1f2f6; --paper:#191c2b; --surface:#10121e; --link:#8de2cf;
+  --action:#9de7d9; --on-action:#0b302f; --danger:#ffb3a1;
+}
+.split-section :is(button,summary,select) { cursor:pointer; }
+.split-section button:disabled { cursor:default; opacity:.55; }
+.split-section :is(button,textarea,input,select,summary):focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+.split-section .section-header { background:var(--surface); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:35; flex:none; }
+.section-header > div,.section-header nav,.split-section .section-header button { display:flex; gap:8px; align-items:center; }
+.section-header > div { min-height:70px; width:min(1200px,94%); margin:auto; gap:22px; }
+.split-section .section-header h1 { font-size:20px; font-weight:650; letter-spacing:-.04em; line-height:1.25; border-left:1px solid var(--line); padding-left:22px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.section-header nav { margin-left:auto; gap:4px; }
+.split-section .section-header nav button { padding:10px 12px; min-height:38px; font-size:14px; border-radius:12px; font-weight:540; color:var(--muted); }
+.split-section .section-header nav button:hover { color:var(--link); background:var(--wash); }
+.section-logo > svg { display:none; }
+.split-section .section-header .section-logo { padding:0; }
+@media(max-width:800px) {
+  .section-header nav span { display:none; }
+  .section-header > div { gap:12px; }
+  .split-section .section-header h1 { padding-left:12px; }
+}
+@media(max-width:600px) {
+  .section-header .section-logo .splitter-logo { display:none; }
+  .section-logo > svg { display:block; }
+  .split-section .section-header .section-logo { height:40px; width:32px; justify-content:center; }
+  .split-section .section-header h1 { padding:0; border:none; font-size:18px; }
+  .section-header > div { min-height:58px; gap:6px; }
+  .split-section .section-header nav button { padding:8px; }
+  .section-header nav { gap:0; }
+}
+@keyframes split-enter { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
+@keyframes split-bubble { from { opacity:0; transform:translateY(5px) scale(.98); } to { opacity:1; transform:none; } }
+@media(prefers-reduced-motion:no-preference) {
+  .split-section :is(button,summary,a) { transition:background-color .16s,color .16s,border-color .16s; }
+  :is(.profile-content,.profile-stream,.profile-editor,.profile-requests,.dm-content,.dm-search,.messages-area,.security-content,.moderation-content,.federation-content,.admin-layout,.thread-content,.topic-body,.server-directory,.explore-stream,.login-form,.signup-form,.public-shell .explore-profile,.queue-table) { animation:split-enter .32s cubic-bezier(.2,.7,.2,1); }
+  .messages-area > .dm-entry .message-bubble,.split-section details[open] > :not(summary) { animation:split-bubble .24s ease-out; }
+}
+
+.section-notice { display:grid; place-content:center; justify-items:center; text-align:center; gap:15px; padding:24px; }
+.section-notice h1 { font-size:clamp(28px,4vw,40px); letter-spacing:-.04em; font-weight:650; }
+.section-notice img { width:100%; border-radius:16px; }
+.section-notice p { color:var(--muted); max-width:48ch; overflow-wrap:anywhere; }
+.section-notice button { padding:11px 19px; border-radius:24px; background:var(--action); color:var(--on-action); }

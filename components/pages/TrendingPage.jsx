@@ -1,4 +1,6 @@
 'use client';
+import { Search, ArrowUpRight } from 'lucide-react';
+import SectionHeader from '@/components/ui/SectionHeader';
 import { FeedLoading } from '@/components/ui/SplitterLoading';
 
 import React, { useState, useEffect } from 'react';
@@ -36,42 +38,23 @@ export default function TrendingPage({ onNavigate }) {
   };
 
   const handleSearchSubmit = (e) => {
-    if (e.key === 'Enter' && searchQuery.trim()) {
+    e.preventDefault();
+    if (searchQuery.trim().replace(/^#/, '')) {
       onNavigate('hashtag', { hashtag: searchQuery.trim().replace(/^#/, '') });
     }
   };
 
   return (
-    <div className="trending-page">
-      <div className="trending-page-header">
-        <button className="trending-back-btn" onClick={() => onNavigate('home')}>
-          ← Back
-        </button>
-        <h1>Explore</h1>
-        
-        <div style={{ marginTop: '16px', position: 'relative' }}>
-          <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', opacity: 0.5 }}>🔍</span>
-          <input 
-            type="text" 
-            placeholder="Search hashtags... (Press Enter)"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={handleSearchSubmit}
-            style={{
-              width: '100%',
-              padding: '12px 12px 12px 40px',
-              borderRadius: '20px',
-              border: '1px solid var(--border-color, #333)',
-              background: 'var(--bg-card, rgba(0,0,0,0.2))',
-              color: 'var(--text-primary, #fff)',
-              fontSize: '16px',
-              outline: 'none'
-            }}
-          />
-        </div>
-      </div>
-
-      <h2 style={{ padding: '0 24px', marginTop: '16px', fontSize: '18px', color: 'var(--text-secondary, #aaa)' }}>Trending Now</h2>
+    <div className="trending-page split-section">
+      <SectionHeader title="Trending" onNavigate={onNavigate}/>
+      <main className="topic-body">
+        <h2>Explore topics</h2>
+        <form className="topic-search" onSubmit={handleSearchSubmit}>
+          <Search size={18}/>
+          <input type="search" aria-label="Search hashtags" placeholder="Search hashtags" value={searchQuery}
+            onChange={e=>setSearchQuery(e.target.value)}/>
+          <button disabled={!searchQuery.trim()} type="submit">Search</button>
+        </form>
 
       {loading && (
         <FeedLoading text="Loading topics…"/>
@@ -94,7 +77,7 @@ export default function TrendingPage({ onNavigate }) {
       {!loading && !error && trending.length > 0 && (
         <div className="trending-list">
           {trending.map((item, index) => (
-            <div
+            <button
               key={item.tag}
               className="trending-item"
               onClick={() => onNavigate('hashtag', { hashtag: item.tag })}
@@ -104,11 +87,12 @@ export default function TrendingPage({ onNavigate }) {
                 <span className="trending-tag">#{item.tag}</span>
                 <span className="trending-count">{formatCount(item.count)} posts</span>
               </div>
-              <div className="trending-arrow">→</div>
-            </div>
+              <ArrowUpRight size={18}/>
+            </button>
           ))}
         </div>
       )}
+      </main>
     </div>
   );
 }

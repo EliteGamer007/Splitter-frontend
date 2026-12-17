@@ -10,3 +10,7 @@
 .server-directory summary { cursor: pointer; }
 .server-directory input { flex: 1 1 260px; padding: 10px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; }
 .server-directory :is(small,a) { color: var(--link); display: inline-flex; align-items: center; gap: 7px; }
+
+.server-directory .directory-skyline { width:100%; margin:0 0 24px; border-radius:12px; }
+.public-shell .server-directory section { border-radius:16px; background:var(--paper); }
+.public-shell .server-directory section button { background:var(--action); color:var(--on-action); border-radius:22px; }

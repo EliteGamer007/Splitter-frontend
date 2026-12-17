@@ -2,7 +2,7 @@
 
 
 import { useState, useEffect } from 'react';
-import { useTheme } from '@/components/ui/theme-provider';
+import SectionHeader from '@/components/ui/SectionHeader';
 import '../styles/ModerationPage.css';
 import { adminApi } from '@/lib/api';
 
@@ -10,10 +10,10 @@ export default function ModerationPage(props) {
   const {userData,onNavigate} = props;
   if (userData?.role !== 'admin' && userData?.role !== 'moderator') {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--text-primary)' }}>
-        <h1 style={{ color: '#ff4444', marginBottom: '16px' }}>Access Denied</h1>
-        <p style={{ color: '#666', marginBottom: '24px' }}>You need moderator privileges to access this page.</p>
-        <button onClick={() => onNavigate('home')} style={{ padding: '12px 24px', background: 'rgba(0,217,255,0.2)', border: '1px solid #00d9ff', color: '#00d9ff', borderRadius: '8px', cursor: 'pointer' }}>
+      <div>
+        <h1>Access Denied</h1>
+        <p>You need moderator privileges to access this page.</p>
+        <button onClick={() => onNavigate('home')}>
           Back to Home
         </button>
       </div>
@@ -21,9 +21,11 @@ export default function ModerationPage(props) {
   }
   return <ModerationPageContent {...props} />;
 }
+function formatEvent(value) {
+  return new Date(value).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+}
+
 function ModerationPageContent({onNavigate,userData}) {
-  const { theme, toggleTheme } = useTheme();
-  const isDarkMode = theme === 'dark';
 
   const [activeTab, setActiveTab] = useState('reports');
   const [queue, setQueue] = useState([]);
@@ -94,68 +96,44 @@ function ModerationPageContent({onNavigate,userData}) {
     return true;
   });
 
-  const tabStyle = (tab) => ({
-    padding: '10px 20px',
-    background: activeTab === tab ? 'rgba(0,217,255,0.15)' : 'transparent',
-    border: activeTab === tab ? '1px solid #00d9ff' : '1px solid transparent',
-    borderRadius: '6px',
-    color: activeTab === tab ? '#00d9ff' : '#888',
-    cursor: 'pointer', fontSize: '14px',
-    fontWeight: activeTab === tab ? '600' : '400'
-  });
-
-  const mkBtn = (label, color, action) => {
-    const palettes = { red: ['255,68,68','#ff8080'], green: ['0,255,136','#00ff88'], orange: ['255,170,0','#ffcc44'], blue: ['0,151,230','#29b6f6'] };
-    const [bg, fg] = palettes[color] || palettes.blue;
-    return { label, action, style: { padding: '5px 10px', background: `rgba(${bg},0.15)`, border: `1px solid ${fg}`, color: fg, borderRadius: '5px', cursor: 'pointer', fontSize: '12px', fontWeight: '600', marginRight: '4px' } };
-  };
+  const mkBtn = (label, color, action) => ({label,color,action});
 
   return (
-    <div className="moderation-container" style={{ background: 'var(--bg-primary)', color: 'var(--text-primary)', minHeight: '100vh' }}>
-      <div className="moderation-navbar">
-        <button className="nav-button back-button" onClick={() => onNavigate('home')}>Back</button>
-        <h1 className="navbar-title">Moderation Panel</h1>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <button onClick={() => onNavigate('federation')} style={{ padding: '8px 12px', background: 'rgba(255,68,68,0.1)', border: '1px solid #ff4444', color: '#ff4444', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' }}>Federation</button>
-          <button onClick={() => onNavigate('profile')} style={{ padding: '8px 12px', background: isDarkMode ? 'rgba(0,217,255,0.1)' : 'rgba(100,100,100,0.1)', border: `1px solid ${isDarkMode ? '#00d9ff' : '#666'}`, color: isDarkMode ? '#00d9ff' : '#333', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' }}>Profile</button>
-          <button onClick={toggleTheme} style={{ padding: '8px 12px', background: isDarkMode ? 'rgba(0,217,255,0.1)' : 'rgba(100,100,100,0.1)', border: `1px solid ${isDarkMode ? '#00d9ff' : '#666'}`, color: isDarkMode ? '#00d9ff' : '#333', borderRadius: '6px', cursor: 'pointer' }}>{isDarkMode ? 'Light Mode' : 'Dark Mode'}</button>
-        </div>
-      </div>
-
-      <div className="moderation-content">
-        <div className="moderation-header" style={{ marginBottom: '20px' }}>
+    <div className="moderation-container split-section">
+      <SectionHeader title="Moderation" pages={['federation','profile']} onNavigate={onNavigate}/>
+      <div className="moderation-content" data-tab={activeTab}>
+        <div className="moderation-header">
           <div className="header-info">
-            <h2 style={{ margin: 0 }}>Content Moderation</h2>
-            <p style={{ color: '#888', margin: '4px 0 0', fontSize: '13px' }}>
+            <h2>Review queue</h2>
+            <p>
               {queue.length} pending reports &bull; {aiActions.length} AI actions &bull; {appeals.filter(a => a.status === 'pending').length} open appeals
             </p>
           </div>
-          <button onClick={fetchAll} disabled={isLoading} style={{ padding: '8px 16px', background: 'rgba(0,217,255,0.1)', border: '1px solid #00d9ff', color: '#00d9ff', borderRadius: '6px', cursor: isLoading ? 'not-allowed' : 'pointer' }}>Refresh</button>
+          <button onClick={fetchAll} disabled={isLoading}>Refresh</button>
         </div>
 
-        {error && <div style={{ marginBottom: '16px', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255,68,68,0.45)', background: 'rgba(255,68,68,0.1)', color: '#ff8080' }}>{error}</div>}
+        {error && <div role="alert">{error}</div>}
 
-        {/* Tabs */}
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
-          <button style={tabStyle('reports')} onClick={() => setActiveTab('reports')}>
-            Reports{queue.length > 0 && <span style={{ marginLeft: '6px', background: '#ff4444', color: '#fff', borderRadius: '10px', padding: '1px 6px', fontSize: '11px' }}>{queue.length}</span>}
+        <div className="review-tabs">
+          <button aria-pressed={activeTab === 'reports'} onClick={() => setActiveTab('reports')}>
+            Reports{queue.length > 0 && <span>{queue.length}</span>}
           </button>
-          <button style={tabStyle('ai')} onClick={() => setActiveTab('ai')}>
-            AI Actions{aiActions.length > 0 && <span style={{ marginLeft: '6px', background: '#ff8844', color: '#fff', borderRadius: '10px', padding: '1px 6px', fontSize: '11px' }}>{aiActions.length}</span>}
+          <button aria-pressed={activeTab === 'ai'} onClick={() => setActiveTab('ai')}>
+            AI Actions{aiActions.length > 0 && <span>{aiActions.length}</span>}
           </button>
-          <button style={tabStyle('appeals')} onClick={() => setActiveTab('appeals')}>
-            Appeals{appeals.filter(a => a.status === 'pending').length > 0 && <span style={{ marginLeft: '6px', background: '#ffd700', color: '#000', borderRadius: '10px', padding: '1px 6px', fontSize: '11px' }}>{appeals.filter(a => a.status === 'pending').length}</span>}
+          <button aria-pressed={activeTab === 'appeals'} onClick={() => setActiveTab('appeals')}>
+            Appeals{appeals.filter(a => a.status === 'pending').length > 0 && <span>{appeals.filter(a => a.status === 'pending').length}</span>}
           </button>
         </div>
 
         {isLoading ? (
-          <div style={{ textAlign: 'center', padding: '60px', color: '#666' }}>Loading...</div>
+          <div>Loading...</div>
         ) : (
           <>
             {/* Reports Tab */}
             {activeTab === 'reports' && (
               <>
-                <div className="filter-chips" style={{ marginBottom: '16px' }}>
+                <div className="filter-chips">
                   {['all','spam','harassment','federated'].map(f => (
                     <button key={f} className={`chip ${filterType === f ? 'active' : ''}`} onClick={() => setFilterType(f)}>
                       {f === 'all' ? 'All' : f === 'federated' ? 'Federated' : f.charAt(0).toUpperCase() + f.slice(1)}
@@ -173,22 +151,22 @@ function ModerationPageContent({onNavigate,userData}) {
                   </div>
                   {filteredQueue.length > 0 ? filteredQueue.map(item => (
                     <div key={item.id} className="table-row">
-                      <div className="col-preview"><div className="preview-text">{item.preview || item.content}</div></div>
-                      <div className="col-user">{item.author || '@unknown'}</div>
-                      <div className="col-server">{item.server || 'local'}</div>
-                      <div className="col-reason"><span className={`reason-tag ${(item.reason||'reported').toLowerCase().replace(/ /g,'-')}`}>{item.reason||'Reported'}</span></div>
-                      <div className="col-reason" style={{ color: '#888', fontSize: '12px' }}>{item.created_at ? new Date(item.created_at).toLocaleString() : '—'}</div>
-                      <div className="col-action">
+                      <div data-label="Preview" className="col-preview"><div className="preview-text">{item.preview || item.content}</div></div>
+                      <div data-label="User" className="col-user">{item.author || '@unknown'}</div>
+                      <div data-label="Server" className="col-server">{item.server || 'local'}</div>
+                      <div data-label="Reason" className="col-reason"><span className={`reason-tag ${(item.reason||'reported').toLowerCase().replace(/ /g,'-')}`}>{item.reason||'Reported'}</span></div>
+                      <div data-label="Reported" className="col-reason">{item.created_at ? formatEvent(item.created_at) : '—'}</div>
+                      <div data-label="Actions" className="col-action">
                         <div className="action-buttons">
                           {[mkBtn('Remove','red','remove'), mkBtn('Warn','orange','warn'), mkBtn('Suspend','orange','suspend'), ...(userData?.role==='admin'?[mkBtn('Ban','red','ban')]:[]), mkBtn('Dismiss','blue','dismiss')].map(btn => (
-                            <button key={btn.action} style={btn.style} onClick={() => handleAction(item.id, btn.action, item)} disabled={actionLoading===item.id+btn.action}>
+                            <button key={btn.action} data-tone={btn.color} onClick={() => handleAction(item.id, btn.action, item)} disabled={actionLoading===item.id+btn.action}>
                               {actionLoading===item.id+btn.action ? '...' : btn.label}
                             </button>
                           ))}
                         </div>
                       </div>
                     </div>
-                  )) : <div style={{ textAlign:'center', padding:'48px', color:'#666' }}><p style={{ marginBottom:'8px' }}>No pending reports</p><p style={{ fontSize:'13px' }}>All caught up.</p></div>}
+                  )) : <div><p>{filterType === 'all' ? 'No pending reports' : 'No reports match this filter'}</p></div>}
                 </div>
               </>
             )}
@@ -196,7 +174,7 @@ function ModerationPageContent({onNavigate,userData}) {
             {/* AI Actions Tab */}
             {activeTab === 'ai' && (
               <div className="queue-table">
-                <div style={{ marginBottom: '12px', padding: '10px 14px', background: 'rgba(255,136,68,0.08)', border: '1px solid rgba(255,136,68,0.3)', borderRadius: '8px', fontSize: '13px', color: '#ffaa66' }}>
+                <div>
                   These posts were automatically removed by the AI moderator. Users can submit appeals from their profile.
                 </div>
                 <div className="table-header">
@@ -209,22 +187,22 @@ function ModerationPageContent({onNavigate,userData}) {
                 </div>
                 {aiActions.length > 0 ? aiActions.map(item => (
                   <div key={item.id} className="table-row">
-                    <div className="col-preview"><div className="preview-text">{item.preview||item.content}</div></div>
-                    <div className="col-user">{item.author||'@unknown'}</div>
-                    <div className="col-reason"><span className={`reason-tag ${(item.reason||'reported').toLowerCase().replace(/ /g,'-')}`}>{item.reason||'reported'}</span></div>
-                    <div className="col-reason" style={{ fontSize:'12px', color:'#ff9966' }}>{item.ai_reason||'AI flagged content'}</div>
-                    <div className="col-reason" style={{ color:'#888', fontSize:'12px' }}>{item.ai_screened_at ? new Date(item.ai_screened_at).toLocaleString() : '—'}</div>
-                    <div className="col-action">{item.has_appeal ? <span style={{ fontSize:'12px', color:'#ffd700', fontWeight:'600' }}>Appeal Pending</span> : <span style={{ fontSize:'12px', color:'#888' }}>None</span>}</div>
+                    <div data-label="Content" className="col-preview"><div className="preview-text">{item.preview||item.content}</div></div>
+                    <div data-label="Author" className="col-user">{item.author||'@unknown'}</div>
+                    <div data-label="Report Reason" className="col-reason"><span className={`reason-tag ${(item.reason||'reported').toLowerCase().replace(/ /g,'-')}`}>{item.reason||'reported'}</span></div>
+                    <div data-label="AI Reason" className="col-reason">{item.ai_reason||'AI flagged content'}</div>
+                    <div data-label="Removed At" className="col-reason">{item.ai_screened_at ? formatEvent(item.ai_screened_at) : '—'}</div>
+                    <div data-label="Appeal" className="col-action">{item.has_appeal ? <span>Appeal Pending</span> : <span>None</span>}</div>
                   </div>
-                )) : <div style={{ textAlign:'center', padding:'48px', color:'#666' }}><p>No AI-actioned content</p></div>}
+                )) : <div><p>No AI-actioned content</p></div>}
               </div>
             )}
 
             {/* Appeals Tab */}
             {activeTab === 'appeals' && (
               <div className="queue-table">
-                <div style={{ marginBottom: '12px', padding: '10px 14px', background: 'rgba(255,215,0,0.08)', border: '1px solid rgba(255,215,0,0.3)', borderRadius: '8px', fontSize: '13px', color: '#ffd700' }}>
-                  Users have contested AI-removal decisions. Restore to reinstate the post; Uphold to confirm removal.
+                <div>
+                  Review the appeal before restoring the post or upholding its removal.
                 </div>
                 <div className="table-header">
                   <div className="col-preview">Content</div>
@@ -236,30 +214,30 @@ function ModerationPageContent({onNavigate,userData}) {
                 </div>
                 {appeals.length > 0 ? appeals.map(item => (
                   <div key={item.id} className="table-row">
-                    <div className="col-preview"><div className="preview-text">{item.preview}</div></div>
-                    <div className="col-user">{item.author||'@unknown'}</div>
-                    <div className="col-reason" style={{ fontSize:'12px', color:'#ff9966' }}>{item.ai_reason||'—'}</div>
-                    <div className="col-reason" style={{ fontSize:'12px', color:'#ccc' }}>{item.appeal_reason}</div>
-                    <div className="col-reason" style={{ color:'#888', fontSize:'12px' }}>{item.created_at ? new Date(item.created_at).toLocaleString() : '—'}</div>
-                    <div className="col-action">
+                    <div data-label="Content" className="col-preview"><div className="preview-text">{item.preview}</div></div>
+                    <div data-label="Author" className="col-user">{item.author||'@unknown'}</div>
+                    <div data-label="AI Removed Because" className="col-reason">{item.ai_reason||'—'}</div>
+                    <div data-label="User Appeal" className="col-reason">{item.appeal_reason}</div>
+                    <div data-label="Submitted" className="col-reason">{item.created_at ? formatEvent(item.created_at) : '—'}</div>
+                    <div data-label="Decision" className="col-action">
                       {item.status === 'pending' ? (
                         <div className="action-buttons">
-                          <button onClick={() => handleResolveAppeal(item.id,'accept')} disabled={actionLoading===item.id+'accept'} style={{ padding:'5px 10px', background:'rgba(0,255,136,0.15)', border:'1px solid #00ff88', color:'#00ff88', borderRadius:'5px', cursor:'pointer', fontSize:'12px', fontWeight:'600', marginRight:'4px' }}>{actionLoading===item.id+'accept'?'...':'Restore'}</button>
-                          <button onClick={() => handleResolveAppeal(item.id,'reject')} disabled={actionLoading===item.id+'reject'} style={{ padding:'5px 10px', background:'rgba(255,68,68,0.15)', border:'1px solid #ff4444', color:'#ff8080', borderRadius:'5px', cursor:'pointer', fontSize:'12px', fontWeight:'600' }}>{actionLoading===item.id+'reject'?'...':'Uphold'}</button>
+                          <button onClick={() => handleResolveAppeal(item.id,'accept')} disabled={actionLoading===item.id+'accept'}>{actionLoading===item.id+'accept'?'...':'Restore'}</button>
+                          <button onClick={() => handleResolveAppeal(item.id,'reject')} disabled={actionLoading===item.id+'reject'}>{actionLoading===item.id+'reject'?'...':'Uphold'}</button>
                         </div>
-                      ) : <span style={{ fontSize:'12px', color: item.status==='accepted'?'#00ff88':'#ff8080', fontWeight:'600', textTransform:'capitalize' }}>{item.status}</span>}
+                      ) : <span>{item.status}</span>}
                     </div>
                   </div>
-                )) : <div style={{ textAlign:'center', padding:'48px', color:'#666' }}><p>No appeals submitted yet</p></div>}
+                )) : <div><p>No appeals submitted yet</p></div>}
               </div>
             )}
           </>
         )}
 
-        <div className="moderation-notes" style={{ marginTop: '32px' }}>
+        <div className="moderation-notes">
           <h3>Moderation Flow</h3>
           <ul>
-            <li><strong>User flags a post</strong> — AI screens it automatically within seconds</li>
+            <li><strong>User flags a post</strong> — the report enters the moderation queue</li>
             <li><strong>AI removes it</strong> — post hidden, appears in AI Actions tab</li>
             <li><strong>User contests</strong> — appeal appears in Appeals tab for human review</li>
             <li><strong>Restore</strong> — reinstates post; <strong>Uphold</strong> — confirms removal</li>

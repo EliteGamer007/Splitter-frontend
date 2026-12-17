@@ -3,8 +3,9 @@ import ProtectedImage from '@/components/ui/ProtectedImage';
 
 
 import { useState, useEffect } from 'react';
-import { useTheme } from '@/components/ui/theme-provider';
-import '../styles/HomePage.css';
+import SectionHeader from '@/components/ui/SectionHeader';
+import '../styles/AdminPage.css';
+import { LogOut } from 'lucide-react';
 import { adminApi, postApi, searchApi } from '@/lib/api';
 
 export default function AdminPage(props) {
@@ -28,8 +29,6 @@ export default function AdminPage(props) {
 
 function AdminPageContent({ onNavigate, userData, handleLogout }) {
   /* ================= THEME (from your branch) ================= */
-  const { theme, toggleTheme } = useTheme();
-  const isDarkMode = theme === 'dark';
 
   /* ================= STATE (from main branch – unchanged) ================= */
   const [activeTab, setActiveTab] = useState('home');
@@ -364,27 +363,11 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
   /* ================= UI (UNCHANGED FROM MAIN) ================= */
 
   return (
-    <div className="home-container admin-container">
-
-      {/* ================= NAVBAR ================= */}
-      <nav className="home-nav">
-
-        <div className="nav-left">
-          <h1 className="nav-logo" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <ProtectedImage
-              src="/logo.png"
-              alt="Logo"
-              style={{
-                height: '66px',
-                width: 'auto',
-                objectFit: 'contain',
-                filter: isDarkMode ? 'invert(1) hue-rotate(180deg)' : 'none'
-              }}
-            />
-            SPLITTER
-          </h1>
-        </div>
-
+    <div className="admin-container split-section">
+      <SectionHeader title="Admin" pages={['moderation','federation','profile']} onNavigate={onNavigate}>
+        {handleLogout && <button onClick={handleLogout} title="Logout" aria-label="Log out"><LogOut size={17}/></button>}
+      </SectionHeader>
+      <nav className="admin-controls" aria-label="Admin tools">
         <div className="nav-center">
           <button
             className={`nav-item ${activeTab === 'home' ? 'active' : ''}`}
@@ -399,22 +382,7 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
           >
             Requests
             {moderationRequests.length > 0 && (
-              <span style={{
-                position: 'absolute',
-                top: '-5px',
-                right: '-5px',
-                background: '#ff4444',
-                color: '#fff',
-                borderRadius: '50%',
-                width: '20px',
-                height: '20px',
-                fontSize: '11px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}>
-                {moderationRequests.length}
-              </span>
+              <span className="request-count">{moderationRequests.length}</span>
             )}
           </button>
           <button
@@ -441,7 +409,7 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
           <div className="nav-search-wrap" style={{ position: 'relative' }}>
             <input
               type="text"
-              placeholder="Search users..."
+              placeholder="Search users…" aria-label="Search users"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => searchQuery.length >= 2 && setShowSearchResults(true)}
@@ -459,8 +427,8 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                 top: '100%',
                 left: 0,
                 right: 0,
-                background: '#1a1a2e',
-                border: '1px solid #333',
+                background: 'var(--paper)',
+                border: '1px solid var(--line)',
                 borderRadius: '8px',
                 marginTop: '4px',
                 maxHeight: '300px',
@@ -469,11 +437,11 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                 boxShadow: '0 4px 20px rgba(0,0,0,0.5)'
               }}>
                 {isSearching ? (
-                  <div style={{ padding: '16px', textAlign: 'center', color: '#666' }}>
+                  <div style={{ padding: '16px', textAlign: 'center', color: 'var(--muted)' }}>
                     Searching...
                   </div>
                 ) : searchResults.length === 0 ? (
-                  <div style={{ padding: '16px', textAlign: 'center', color: '#666' }}>
+                  <div style={{ padding: '16px', textAlign: 'center', color: 'var(--muted)' }}>
                     No users found
                   </div>
                 ) : (
@@ -482,31 +450,20 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                       key={user.id}
                       style={{
                         padding: '12px 16px',
-                        borderBottom: '1px solid #333',
+                        borderBottom: '1px solid var(--line)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '12px'
                       }}
                     >
-                      <div style={{
-                        width: '40px',
-                        height: '40px',
-                        borderRadius: '50%',
-                        background: 'linear-gradient(135deg, #00d9ff, #00ff88)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '18px'
-                      }}>
-                        {user.avatar_url || '👤'}
-                      </div>
+                      <ProtectedImage className="admin-face" src={user.avatar_url} avatarName={user.username} alt=""/>
                       <div style={{ flex: 1 }}>
-                        <div style={{ color: '#fff', fontWeight: '600' }}>
+                        <div style={{ color: 'var(--ink)', fontWeight: '600' }}>
                           {user.display_name || user.username}
                         </div>
-                        <div style={{ color: '#666', fontSize: '12px' }}>
+                        <div style={{ color: 'var(--muted)', fontSize: '12px' }}>
                           @{user.username} · {user.role}
-                          {user.is_suspended && <span style={{ color: '#ff4444', marginLeft: '8px' }}>Suspended</span>}
+                          {user.is_suspended && <span style={{ color: 'var(--danger)', marginLeft: '8px' }}>Suspended</span>}
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: '8px' }}>
@@ -519,8 +476,8 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                             style={{
                               padding: '6px 12px',
                               background: 'rgba(255,68,68,0.2)',
-                              border: '1px solid #ff4444',
-                              color: '#ff4444',
+                              border: '1px solid var(--danger)',
+                              color: 'var(--danger)',
                               borderRadius: '4px',
                               cursor: 'pointer',
                               fontSize: '12px'
@@ -537,8 +494,8 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                             style={{
                               padding: '6px 12px',
                               background: 'rgba(0,255,136,0.2)',
-                              border: '1px solid #00ff88',
-                              color: '#00ff88',
+                              border: '1px solid var(--link)',
+                              color: 'var(--link)',
                               borderRadius: '4px',
                               cursor: 'pointer',
                               fontSize: '12px'
@@ -554,98 +511,27 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
               </div>
             )}
           </div>
-          <button
-            className="nav-btn-profile"
-            onClick={() => onNavigate('home')}
-            title="Exit Dashboard"
-            style={{
-              marginLeft: '10px',
-              padding: '8px 12px',
-              background: isDarkMode ? 'rgba(0, 217, 255, 0.1)' : 'rgba(100, 100, 100, 0.1)',
-              border: `1px solid ${isDarkMode ? '#00d9ff' : '#666'}`,
-              color: isDarkMode ? '#00d9ff' : '#333',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '500'
-            }}
-          >
-            Exit Dashboard
-          </button>
-          <button
-            className="nav-btn-profile"
-            onClick={toggleTheme}
-            title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            style={{
-              marginLeft: '10px',
-              padding: '8px 12px',
-              background: isDarkMode ? 'rgba(0, 217, 255, 0.1)' : 'rgba(100, 100, 100, 0.1)',
-              border: `1px solid ${isDarkMode ? '#00d9ff' : '#666'}`,
-              color: isDarkMode ? '#00d9ff' : '#333',
-              borderRadius: '6px',
-              cursor: 'pointer'
-            }}
-          >
-            {isDarkMode ? '🌞' : '🌙'}
-          </button>
-          {handleLogout && (
-            <button
-              className="nav-btn-profile"
-              onClick={handleLogout}
-              title="Logout"
-              style={{
-                marginLeft: '10px',
-                padding: '8px 12px',
-                background: 'rgba(255, 68, 68, 0.1)',
-                border: '1px solid #ff4444',
-                color: '#ff4444',
-                borderRadius: '6px',
-                cursor: 'pointer'
-              }}
-            >
-              <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" height="16" width="16">
-                <path d="M1.728 8c0 0.20793333333333333 0.08259999999999999 0.4074 0.22959999999999997 0.5544 0.14706666666666665 0.147 0.3464666666666667 0.22959999999999997 0.5544 0.22959999999999997h5.9505333333333335L6.6593333333333335 10.579333333333333c-0.07339999999999999 0.07293333333333332 -0.1317333333333333 0.15966666666666665 -0.1716 0.2551333333333333 -0.0398 0.09559999999999999 -0.06026666666666666 0.19806666666666664 -0.06026666666666666 0.3015333333333333s0.020466666666666668 0.20593333333333333 0.06026666666666666 0.3015333333333333c0.03986666666666666 0.09546666666666666 0.09819999999999998 0.18219999999999997 0.1716 0.2551333333333333 0.07293333333333332 0.07346666666666667 0.15966666666666665 0.13179999999999997 0.2551333333333333 0.1716 0.09559999999999999 0.0398 0.19806666666666664 0.06026666666666666 0.3015333333333333 0.06026666666666666s0.20593333333333333 -0.020466666666666668 0.3015333333333333 -0.06026666666666666c0.09546666666666666 -0.0398 0.18219999999999997 -0.09813333333333332 0.2551333333333333 -0.1716l3.1359999999999997 -3.1359999999999997c0.07133333333333333 -0.0746 0.12726666666666664 -0.16246666666666665 0.1646 -0.2587333333333333 0.0784 -0.19093333333333332 0.0784 -0.40493333333333337 0 -0.5958666666666667 -0.03733333333333333 -0.09626666666666667 -0.09326666666666666 -0.18413333333333332 -0.1646 -0.2587333333333333l-3.1359999999999997 -3.1359999999999997c-0.07306666666666667 -0.07306666666666667 -0.15986666666666666 -0.13106666666666666 -0.2554666666666666 -0.1706 -0.09546666666666666 -0.039599999999999996 -0.1978 -0.059933333333333325 -0.30119999999999997 -0.059933333333333325 -0.10339999999999999 0 -0.20573333333333332 0.02033333333333333 -0.30119999999999997 0.059933333333333325 -0.09559999999999999 0.03953333333333333 -0.1824 0.09753333333333333 -0.2554666666666666 0.1706 -0.07306666666666667 0.07313333333333333 -0.13106666666666666 0.15993333333333332 -0.17066666666666666 0.25539999999999996 -0.039466666666666664 0.09553333333333333 -0.059866666666666665 0.19786666666666666 -0.059866666666666665 0.3012666666666667 0 0.10339999999999999 0.020399999999999998 0.20573333333333332 0.059866666666666665 0.3012666666666667 0.039599999999999996 0.09546666666666666 0.09759999999999999 0.18226666666666663 0.17066666666666666 0.25539999999999996l1.8032 1.7953333333333332H2.5119999999999996c-0.20793333333333333 0 -0.4073333333333333 0.08266666666666667 -0.5544 0.22966666666666663 -0.147 0.147 -0.22959999999999997 0.34639999999999993 -0.22959999999999997 0.5543333333333333ZM11.919999999999998 0.15999999999999998H4.08c-0.6237999999999999 0 -1.222 0.24779999999999996 -1.6631333333333331 0.6888666666666667 -0.4410666666666666 0.44113333333333327 -0.6888666666666667 1.0393333333333332 -0.6888666666666667 1.6631333333333331v2.352c0 0.20793333333333333 0.08259999999999999 0.4073333333333333 0.22959999999999997 0.5544 0.14706666666666665 0.147 0.3464666666666667 0.22959999999999997 0.5544 0.22959999999999997s0.4073333333333333 -0.08259999999999999 0.5544 -0.22959999999999997c0.147 -0.14706666666666665 0.22959999999999997 -0.3464666666666667 0.22959999999999997 -0.5544V2.5119999999999996c0 -0.20793333333333333 0.08259999999999999 -0.4073333333333333 0.22959999999999997 -0.5544 0.14706666666666665 -0.147 0.3464666666666667 -0.22959999999999997 0.5544 -0.22959999999999997h7.84c0.20793333333333333 0 0.4074 0.08259999999999999 0.5544 0.22959999999999997 0.147 0.14706666666666665 0.22959999999999997 0.3464666666666667 0.22959999999999997 0.5544v10.975999999999999c0 0.20793333333333333 -0.08259999999999999 0.4073333333333333 -0.22959999999999997 0.5544s-0.3464666666666667 0.22959999999999997 -0.5544 0.22959999999999997H4.08c-0.20793333333333333 0 -0.4073333333333333 -0.08259999999999999 -0.5544 -0.22959999999999997 -0.147 -0.147 -0.22959999999999997 -0.3464666666666667 -0.22959999999999997 -0.5544v-2.352c0 -0.20793333333333333 -0.08259999999999999 -0.4073333333333333 -0.22959999999999997 -0.5543333333333333 -0.14706666666666665 -0.147 -0.3464666666666667 -0.22966666666666663 -0.5544 -0.22966666666666663s-0.4073333333333333 0.08266666666666667 -0.5544 0.22966666666666663c-0.147 0.147 -0.22959999999999997 0.34639999999999993 -0.22959999999999997 0.5543333333333333v2.352c0 0.6237333333333333 0.24779999999999996 1.222 0.6888666666666667 1.6631333333333331 0.44113333333333327 0.4410666666666666 1.0393333333333332 0.6888666666666667 1.6631333333333331 0.6888666666666667h7.84c0.6237333333333333 0 1.222 -0.24779999999999996 1.6631333333333331 -0.6888666666666667 0.4410666666666666 -0.44113333333333327 0.6888666666666667 -1.0393999999999999 0.6888666666666667 -1.6631333333333331V2.5119999999999996c0 -0.6237999999999999 -0.24779999999999996 -1.222 -0.6888666666666667 -1.6631333333333331C13.142 0.4078 12.543733333333332 0.15999999999999998 11.919999999999998 0.15999999999999998Z" fill="#ff4444" strokeWidth="0.6667"></path>
-              </svg>
-            </button>
-          )}
         </div>
       </nav>
 
       {/* Main Layout */}
-      <div className="admin-layout" style={{
-        display: 'flex',
-        gap: '0',
-        background: 'var(--bg-primary)',
-        minHeight: 'calc(100vh - 80px)',
-        width: '100%'
-      }}>
-        {/* ================= MAIN CONTENT ================= */}
-        <main style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '16px',
-          flex: 1,
-          padding: '24px 24px 24px 48px',
-          minWidth: 0,
-          maxWidth: '1200px',
-          marginLeft: 'auto',
-          marginRight: '0'
-        }}>
+      <div className="admin-layout">
+        <main key={activeTab}>
         {/* TAB: Feed/Home */}
         {activeTab === 'home' && (
           <>
             <div className="feed-header">
               <h2>Feed Monitoring</h2>
-              <p style={{ color: '#666', fontSize: '14px' }}>
+              <p style={{ color: 'var(--muted)', fontSize: '14px' }}>
                 Recent public posts from all users
               </p>
             </div>
 
             {isLoading ? (
-              <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>Loading posts...</div>
+              <div style={{ textAlign: 'center', padding: '40px', color: 'var(--muted)' }}>Loading posts...</div>
             ) : posts.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '60px', background: 'rgba(255,255,255,0.02)', border: '1px solid #333', borderRadius: '12px' }}>
-                <p style={{ color: '#666' }}>No posts yet</p>
+              <div style={{ textAlign: 'center', padding: '60px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--line)', borderRadius: '12px' }}>
+                <p style={{ color: 'var(--muted)' }}>No posts yet</p>
               </div>
             ) : (
               posts.map(post => (
@@ -658,19 +544,7 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                   maxWidth: '100%'
                 }}>
                   <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
-                    <div style={{
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '50%',
-                      background: 'linear-gradient(135deg, #00d9ff, #00ff88)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                      fontSize: '16px'
-                    }}>
-                      {post.author_avatar || '👤'}
-                    </div>
+                    <ProtectedImage src={post.author_avatar || post.avatar_url} avatarName={post.author_username} className="admin-face" alt=""/>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
                         <div style={{ minWidth: 0, flex: 1 }}>
@@ -686,8 +560,8 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                           style={{
                             padding: '4px 10px',
                             background: 'rgba(255,68,68,0.2)',
-                            border: '1px solid #ff4444',
-                            color: '#ff4444',
+                            border: '1px solid var(--danger)',
+                            color: 'var(--danger)',
                             borderRadius: '4px',
                             cursor: 'pointer',
                             fontSize: '11px',
@@ -741,7 +615,7 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                       key={user.id}
                       style={{
                         background: 'rgba(255,255,255,0.02)',
-                        border: '1px solid #333',
+                        border: '1px solid var(--line)',
                         borderRadius: '12px',
                         padding: '20px',
                         display: 'flex',
@@ -750,28 +624,17 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                        <div style={{
-                          width: '60px',
-                          height: '60px',
-                          borderRadius: '50%',
-                          background: 'linear-gradient(135deg, #00d9ff, #00ff88)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: '28px'
-                        }}>
-                          {user.avatar_url || '👤'}
-                        </div>
+                        <ProtectedImage className="admin-face" src={user.avatar_url} avatarName={user.username} alt=""/>
                         <div>
                           <div style={{ fontWeight: '600', fontSize: '18px' }}>
                             {user.display_name || user.username}
                           </div>
-                          <div style={{ color: '#00d9ff' }}>@{user.username}</div>
-                          <div style={{ color: '#666', fontSize: '12px', marginTop: '4px' }}>
+                          <div style={{ color: 'var(--link)' }}>@{user.username}</div>
+                          <div style={{ color: 'var(--muted)', fontSize: '12px', marginTop: '4px' }}>
                             Member since {formatDate(user.created_at)}
                           </div>
                           {user.bio && (
-                            <div style={{ color: '#888', fontSize: '13px', marginTop: '8px', maxWidth: '400px' }}>
+                            <div style={{ color: 'var(--muted)', fontSize: '13px', marginTop: '8px', maxWidth: '400px' }}>
                               "{user.bio}"
                             </div>
                           )}
@@ -784,8 +647,8 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                           style={{
                             padding: '12px 24px',
                             background: 'rgba(0,255,136,0.2)',
-                            border: '1px solid #00ff88',
-                            color: '#00ff88',
+                            border: '1px solid var(--link)',
+                            color: 'var(--link)',
                             borderRadius: '8px',
                             cursor: 'pointer',
                             fontWeight: '600',
@@ -800,8 +663,8 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                           style={{
                             padding: '12px 24px',
                             background: 'rgba(255,68,68,0.2)',
-                            border: '1px solid #ff4444',
-                            color: '#ff4444',
+                            border: '1px solid var(--danger)',
+                            color: 'var(--danger)',
                             borderRadius: '8px',
                             cursor: 'pointer',
                             fontWeight: '600',
@@ -823,28 +686,28 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
             <>
               <div className="feed-header">
                 <h2>Ban Management</h2>
-                <p style={{ color: '#666', fontSize: '14px' }}>
+                <p style={{ color: 'var(--muted)', fontSize: '14px' }}>
                   View suspended users and admin action history
                 </p>
               </div>
 
               {/* Currently Suspended Users */}
               <div style={{ marginBottom: '32px' }}>
-                <h3 style={{ marginBottom: '16px', color: '#ff4444' }}>
+                <h3 style={{ marginBottom: '16px', color: 'var(--danger)' }}>
                   🔴 Currently Suspended ({suspendedUsers.length})
                 </h3>
                 {isLoading ? (
-                  <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>Loading...</div>
+                  <div style={{ textAlign: 'center', padding: '20px', color: 'var(--muted)' }}>Loading...</div>
                 ) : suspendedUsers.length === 0 ? (
                   <div style={{
                     padding: '30px',
                     background: 'rgba(0,255,136,0.05)',
-                    border: '1px solid #333',
+                    border: '1px solid var(--line)',
                     borderRadius: '12px',
                     textAlign: 'center'
                   }}>
                     <span style={{ fontSize: '32px' }}>✅</span>
-                    <p style={{ color: '#00ff88', marginTop: '8px' }}>No users are currently suspended</p>
+                    <p style={{ color: 'var(--link)', marginTop: '8px' }}>No users are currently suspended</p>
                   </div>
                 ) : (
                   <div style={{ display: 'grid', gap: '12px' }}>
@@ -862,24 +725,12 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          <div style={{
-                            width: '50px',
-                            height: '50px',
-                            borderRadius: '50%',
-                            background: 'rgba(255,68,68,0.2)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '24px',
-                            filter: 'grayscale(50%)'
-                          }}>
-                            {user.avatar_url || '👤'}
-                          </div>
+                          <ProtectedImage className="admin-face" src={user.avatar_url} avatarName={user.username} alt=""/>
                           <div>
-                            <div style={{ fontWeight: '600', color: '#ff4444' }}>
+                            <div style={{ fontWeight: '600', color: 'var(--danger)' }}>
                               {user.display_name || user.username}
                             </div>
-                            <div style={{ color: '#888', fontSize: '13px' }}>
+                            <div style={{ color: 'var(--muted)', fontSize: '13px' }}>
                               @{user.username} · Suspended
                             </div>
                           </div>
@@ -890,8 +741,8 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                           style={{
                             padding: '10px 20px',
                             background: 'rgba(0,255,136,0.2)',
-                            border: '1px solid #00ff88',
-                            color: '#00ff88',
+                            border: '1px solid var(--link)',
+                            color: 'var(--link)',
                             borderRadius: '6px',
                             cursor: 'pointer',
                             fontWeight: '600'
@@ -939,20 +790,20 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                       <tbody>
                         {adminActions.map((action, idx) => (
                           <tr key={idx} style={{ borderTop: '1px solid var(--border-color)' }}>
-                            <td style={{ padding: '12px 16px' }}>
+                            <td data-label="Action" style={{ padding: '12px 16px' }}>
                               <span style={{
                                 padding: '4px 8px',
                                 borderRadius: '4px',
                                 fontSize: '12px',
                                 background: action.action_type === 'suspend' ? 'rgba(255,68,68,0.2)' : 'rgba(0,255,136,0.2)',
-                                color: action.action_type === 'suspend' ? '#ff4444' : '#00ff88'
+                                color: action.action_type === 'suspend' ? 'var(--danger)' : 'var(--link)'
                               }}>
                                 {action.action_type}
                               </span>
                             </td>
-                            <td style={{ padding: '12px 16px', color: 'var(--text-primary)' }}>{action.target || 'N/A'}</td>
-                            <td style={{ padding: '12px 16px', color: 'var(--text-secondary)' }}>{action.reason || '—'}</td>
-                            <td style={{ padding: '12px 16px', color: 'var(--text-secondary)' }}>{formatDate(action.created_at)}</td>
+                            <td data-label="Target" style={{ padding: '12px 16px', color: 'var(--text-primary)' }}>{action.target || 'N/A'}</td>
+                            <td data-label="Reason" style={{ padding: '12px 16px', color: 'var(--text-secondary)' }}>{action.reason || '—'}</td>
+                            <td data-label="Date" style={{ padding: '12px 16px', color: 'var(--text-secondary)' }}>{formatDate(action.created_at)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -968,41 +819,41 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
             <>
               <div className="feed-header">
                 <h2>All Users</h2>
-                <p style={{ color: '#666', fontSize: '14px' }}>
+                <p style={{ color: 'var(--muted)', fontSize: '14px' }}>
                   {totalUsers} total users on this instance
                 </p>
               </div>
 
               {isLoading ? (
-                <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>Loading users...</div>
+                <div style={{ textAlign: 'center', padding: '40px', color: 'var(--muted)' }}>Loading users...</div>
               ) : (
                 <>
                   <div style={{
                     background: 'rgba(255,255,255,0.02)',
-                    border: '1px solid #333',
+                    border: '1px solid var(--line)',
                     borderRadius: '12px',
                     overflow: 'hidden'
                   }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr style={{ background: 'rgba(0,0,0,0.3)' }}>
-                          <th style={{ padding: '16px', textAlign: 'left', color: '#888' }}>User</th>
-                          <th style={{ padding: '16px', textAlign: 'left', color: '#888' }}>Role</th>
-                          <th style={{ padding: '16px', textAlign: 'left', color: '#888' }}>Status</th>
-                          <th style={{ padding: '16px', textAlign: 'left', color: '#888' }}>Joined</th>
-                          <th style={{ padding: '16px', textAlign: 'right', color: '#888' }}>Actions</th>
+                          <th style={{ padding: '16px', textAlign: 'left', color: 'var(--muted)' }}>User</th>
+                          <th style={{ padding: '16px', textAlign: 'left', color: 'var(--muted)' }}>Role</th>
+                          <th style={{ padding: '16px', textAlign: 'left', color: 'var(--muted)' }}>Status</th>
+                          <th style={{ padding: '16px', textAlign: 'left', color: 'var(--muted)' }}>Joined</th>
+                          <th style={{ padding: '16px', textAlign: 'right', color: 'var(--muted)' }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
                         {users.map(user => (
-                          <tr key={user.id} style={{ borderTop: '1px solid #333' }}>
-                            <td style={{ padding: '16px' }}>
+                          <tr key={user.id} style={{ borderTop: '1px solid var(--line)' }}>
+                            <td data-label="User" style={{ padding: '16px' }}>
                               <div>
                                 <div style={{ fontWeight: '600' }}>{user.display_name || user.username}</div>
-                                <div style={{ color: '#666', fontSize: '12px' }}>@{user.username}</div>
+                                <div style={{ color: 'var(--muted)', fontSize: '12px' }}>@{user.username}</div>
                               </div>
                             </td>
-                            <td style={{ padding: '16px' }}>
+                            <td data-label="Role" style={{ padding: '16px' }}>
                               <span
                                 title={user.role === 'admin' ? 'Admin - Full system access' : user.role === 'moderator' ? 'Moderator - Can moderate content' : 'User - Regular user account'}
                                 style={{
@@ -1012,22 +863,22 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                                 fontWeight: '600',
                                 background: user.role === 'admin' ? 'rgba(255,68,68,0.2)' :
                                            user.role === 'moderator' ? 'rgba(0,217,255,0.2)' : 'rgba(0,255,136,0.2)',
-                                color: user.role === 'admin' ? '#ff4444' :
-                                       user.role === 'moderator' ? '#00d9ff' : '#00ff88',
+                                color: user.role === 'admin' ? 'var(--danger)' :
+                                       user.role === 'moderator' ? 'var(--link)' : 'var(--link)',
                                 cursor: 'help'
                               }}>
-                                {user.role === 'admin' ? '👑' : user.role === 'moderator' ? '🛡️' : '👤'} {user.role}
+                                {user.role}
                               </span>
                             </td>
-                            <td style={{ padding: '16px' }}>
+                            <td data-label="Status" style={{ padding: '16px' }}>
                               {user.is_suspended ? (
-                                <span style={{ color: '#ff4444' }} title="This user is currently suspended">Suspended</span>
+                                <span style={{ color: 'var(--danger)' }} title="This user is currently suspended">Suspended</span>
                               ) : (
-                                <span style={{ color: '#00ff88' }} title="This user account is active">✓ Active</span>
+                                <span style={{ color: 'var(--link)' }} title="This user account is active">✓ Active</span>
                               )}
                             </td>
-                            <td style={{ padding: '16px', color: '#888' }}>{formatDate(user.created_at)}</td>
-                            <td style={{ padding: '16px', textAlign: 'right' }}>
+                            <td data-label="Joined" style={{ padding: '16px', color: 'var(--muted)' }}>{formatDate(user.created_at)}</td>
+                            <td data-label="Actions" style={{ padding: '16px', textAlign: 'right' }}>
                               {user.role !== 'admin' && (
                                 <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                                   {user.is_suspended ? (
@@ -1037,8 +888,8 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                                       style={{
                                         padding: '6px 12px',
                                         background: 'rgba(0,255,136,0.2)',
-                                        border: '1px solid #00ff88',
-                                        color: '#00ff88',
+                                        border: '1px solid var(--link)',
+                                        color: 'var(--link)',
                                         borderRadius: '4px',
                                         cursor: 'pointer',
                                         fontSize: '12px'
@@ -1053,8 +904,8 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                                       style={{
                                         padding: '6px 12px',
                                         background: 'rgba(255,68,68,0.2)',
-                                        border: '1px solid #ff4444',
-                                        color: '#ff4444',
+                                        border: '1px solid var(--danger)',
+                                        color: 'var(--danger)',
                                         borderRadius: '4px',
                                         cursor: 'pointer',
                                         fontSize: '12px'
@@ -1069,9 +920,9 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                                     disabled={actionLoading === user.id}
                                     style={{
                                       padding: '6px 8px',
-                                      background: '#1a1a2e',
-                                      border: '1px solid #333',
-                                      color: '#fff',
+                                      background: 'var(--paper)',
+                                      border: '1px solid var(--line)',
+                                      color: 'var(--ink)',
                                       borderRadius: '4px',
                                       cursor: 'pointer',
                                       fontSize: '12px'
@@ -1098,9 +949,9 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                         disabled={page === 0}
                         style={{
                           padding: '8px 16px',
-                          background: 'rgba(0,217,255,0.1)',
-                          border: '1px solid #00d9ff',
-                          color: '#00d9ff',
+                          background: 'var(--wash)',
+                          border: '1px solid var(--link)',
+                          color: 'var(--link)',
                           borderRadius: '6px',
                           cursor: page === 0 ? 'not-allowed' : 'pointer',
                           opacity: page === 0 ? 0.5 : 1
@@ -1108,7 +959,7 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                       >
                         ← Previous
                       </button>
-                      <span style={{ padding: '8px 16px', color: '#666' }}>
+                      <span style={{ padding: '8px 16px', color: 'var(--muted)' }}>
                         Page {page + 1} of {Math.ceil(totalUsers / USERS_PAGE_SIZE)}
                       </span>
                       <button
@@ -1116,9 +967,9 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                         disabled={(page + 1) * USERS_PAGE_SIZE >= totalUsers}
                         style={{
                           padding: '8px 16px',
-                          background: 'rgba(0,217,255,0.1)',
-                          border: '1px solid #00d9ff',
-                          color: '#00d9ff',
+                          background: 'var(--wash)',
+                          border: '1px solid var(--link)',
+                          color: 'var(--link)',
                           borderRadius: '6px',
                           cursor: (page + 1) * USERS_PAGE_SIZE >= totalUsers ? 'not-allowed' : 'pointer',
                           opacity: (page + 1) * USERS_PAGE_SIZE >= totalUsers ? 0.5 : 1
@@ -1142,24 +993,24 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
 
               {/* Traffic Metrics */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '32px' }}>
-                <div style={{ background: 'rgba(0,217,255,0.1)', border: '1px solid #00d9ff', borderRadius: '12px', padding: '20px' }}>
-                  <div style={{ fontSize: '12px', color: '#888', marginBottom: '8px' }}>Total Inbound</div>
-                  <div style={{ fontSize: '28px', fontWeight: '700', color: '#00d9ff' }}>{trafficMetrics.totalInbound}</div>
+                <div style={{ background: 'var(--wash)', border: '1px solid var(--link)', borderRadius: '12px', padding: '20px' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '8px' }}>Total Inbound</div>
+                  <div style={{ fontSize: '28px', fontWeight: '700', color: 'var(--link)' }}>{trafficMetrics.totalInbound}</div>
                 </div>
-                <div style={{ background: 'rgba(0,255,136,0.1)', border: '1px solid #00ff88', borderRadius: '12px', padding: '20px' }}>
-                  <div style={{ fontSize: '12px', color: '#888', marginBottom: '8px' }}>Total Outbound</div>
-                  <div style={{ fontSize: '28px', fontWeight: '700', color: '#00ff88' }}>{trafficMetrics.totalOutbound}</div>
+                <div style={{ background: 'var(--wash)', border: '1px solid var(--link)', borderRadius: '12px', padding: '20px' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '8px' }}>Total Outbound</div>
+                  <div style={{ fontSize: '28px', fontWeight: '700', color: 'var(--link)' }}>{trafficMetrics.totalOutbound}</div>
                 </div>
                 <div style={{ background: 'rgba(255,106,236,0.1)', border: '1px solid #ff6aec', borderRadius: '12px', padding: '20px' }}>
-                  <div style={{ fontSize: '12px', color: '#888', marginBottom: '8px' }}>Success Rate</div>
+                  <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '8px' }}>Success Rate</div>
                   <div style={{ fontSize: '28px', fontWeight: '700', color: '#ff6aec' }}>{trafficMetrics.successRate}%</div>
                 </div>
                 <div style={{ background: 'rgba(255,170,0,0.1)', border: '1px solid #ffaa00', borderRadius: '12px', padding: '20px' }}>
-                  <div style={{ fontSize: '12px', color: '#888', marginBottom: '8px' }}>Avg Latency</div>
+                  <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '8px' }}>Avg Latency</div>
                   <div style={{ fontSize: '28px', fontWeight: '700', color: '#ffaa00' }}>{trafficMetrics.avgLatency}ms</div>
                 </div>
                 <div style={{ background: 'rgba(138,43,226,0.1)', border: '1px solid #8a2be2', borderRadius: '12px', padding: '20px' }}>
-                  <div style={{ fontSize: '12px', color: '#888', marginBottom: '8px' }}>Active Domains</div>
+                  <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '8px' }}>Active Domains</div>
                   <div style={{ fontSize: '28px', fontWeight: '700', color: '#8a2be2' }}>{trafficMetrics.activeDomains}</div>
                 </div>
               </div>
@@ -1211,9 +1062,9 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                     style={{
                       padding: '12px',
                       background: 'rgba(255,68,68,0.2)',
-                      border: '1px solid #ff4444',
+                      border: '1px solid var(--danger)',
                       borderRadius: '8px',
-                      color: '#ff4444',
+                      color: 'var(--danger)',
                       cursor: (!newBlockDomain || !newBlockReason) ? 'not-allowed' : 'pointer',
                       opacity: (!newBlockDomain || !newBlockReason) ? 0.5 : 1
                     }}
@@ -1230,25 +1081,25 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                        <th style={{ textAlign: 'left', padding: '12px', color: '#888', fontSize: '12px', fontWeight: '600' }}>DOMAIN</th>
-                        <th style={{ textAlign: 'left', padding: '12px', color: '#888', fontSize: '12px', fontWeight: '600' }}>REASON</th>
-                        <th style={{ textAlign: 'left', padding: '12px', color: '#888', fontSize: '12px', fontWeight: '600' }}>BLOCKED AT</th>
-                        <th style={{ textAlign: 'left', padding: '12px', color: '#888', fontSize: '12px', fontWeight: '600' }}>BLOCKED BY</th>
-                        <th style={{ textAlign: 'center', padding: '12px', color: '#888', fontSize: '12px', fontWeight: '600' }}>ACTION</th>
+                        <th style={{ textAlign: 'left', padding: '12px', color: 'var(--muted)', fontSize: '12px', fontWeight: '600' }}>DOMAIN</th>
+                        <th style={{ textAlign: 'left', padding: '12px', color: 'var(--muted)', fontSize: '12px', fontWeight: '600' }}>REASON</th>
+                        <th style={{ textAlign: 'left', padding: '12px', color: 'var(--muted)', fontSize: '12px', fontWeight: '600' }}>BLOCKED AT</th>
+                        <th style={{ textAlign: 'left', padding: '12px', color: 'var(--muted)', fontSize: '12px', fontWeight: '600' }}>BLOCKED BY</th>
+                        <th style={{ textAlign: 'center', padding: '12px', color: 'var(--muted)', fontSize: '12px', fontWeight: '600' }}>ACTION</th>
                       </tr>
                     </thead>
                     <tbody>
                       {blockedDomains.map((domain, idx) => (
                         <tr key={`${domain.domain}-${idx}`} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                          <td style={{ padding: '12px', fontSize: '14px' }}>
-                            <code style={{ background: 'rgba(255,68,68,0.1)', padding: '4px 8px', borderRadius: '4px', color: '#ff4444' }}>
+                          <td data-label="DOMAIN" style={{ padding: '12px', fontSize: '14px' }}>
+                            <code style={{ background: 'rgba(255,68,68,0.1)', padding: '4px 8px', borderRadius: '4px', color: 'var(--danger)' }}>
                               {domain.domain}
                             </code>
                           </td>
-                          <td style={{ padding: '12px', fontSize: '13px', color: '#ccc' }}>{domain.reason}</td>
-                          <td style={{ padding: '12px', fontSize: '12px', color: '#888' }}>{formatDate(domain.blocked_at)}</td>
-                          <td style={{ padding: '12px', fontSize: '13px' }}>@{domain.blocked_by}</td>
-                          <td style={{ padding: '12px', textAlign: 'center' }}>
+                          <td data-label="REASON" style={{ padding: '12px', fontSize: '13px', color: 'var(--muted)' }}>{domain.reason}</td>
+                          <td data-label="BLOCKED AT" style={{ padding: '12px', fontSize: '12px', color: 'var(--muted)' }}>{formatDate(domain.blocked_at)}</td>
+                          <td data-label="BLOCKED BY" style={{ padding: '12px', fontSize: '13px' }}>@{domain.blocked_by}</td>
+                          <td data-label="ACTION" style={{ padding: '12px', textAlign: 'center' }}>
                             <button
                               onClick={async () => {
                                 try {
@@ -1261,10 +1112,10 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                               }}
                               style={{
                                 padding: '6px 12px',
-                                background: 'rgba(0,255,136,0.1)',
-                                border: '1px solid #00ff88',
+                                background: 'var(--wash)',
+                                border: '1px solid var(--link)',
                                 borderRadius: '6px',
-                                color: '#00ff88',
+                                color: 'var(--link)',
                                 cursor: 'pointer',
                                 fontSize: '12px'
                               }}
@@ -1286,54 +1137,54 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                        <th style={{ textAlign: 'left', padding: '12px', color: '#888', fontSize: '12px', fontWeight: '600' }}>TYPE</th>
-                        <th style={{ textAlign: 'left', padding: '12px', color: '#888', fontSize: '12px', fontWeight: '600' }}>DOMAIN</th>
-                        <th style={{ textAlign: 'left', padding: '12px', color: '#888', fontSize: '12px', fontWeight: '600' }}>ACTIVITY</th>
-                        <th style={{ textAlign: 'left', padding: '12px', color: '#888', fontSize: '12px', fontWeight: '600' }}>STATUS</th>
-                        <th style={{ textAlign: 'left', padding: '12px', color: '#888', fontSize: '12px', fontWeight: '600' }}>TIMESTAMP</th>
+                        <th style={{ textAlign: 'left', padding: '12px', color: 'var(--muted)', fontSize: '12px', fontWeight: '600' }}>TYPE</th>
+                        <th style={{ textAlign: 'left', padding: '12px', color: 'var(--muted)', fontSize: '12px', fontWeight: '600' }}>DOMAIN</th>
+                        <th style={{ textAlign: 'left', padding: '12px', color: 'var(--muted)', fontSize: '12px', fontWeight: '600' }}>ACTIVITY</th>
+                        <th style={{ textAlign: 'left', padding: '12px', color: 'var(--muted)', fontSize: '12px', fontWeight: '600' }}>STATUS</th>
+                        <th style={{ textAlign: 'left', padding: '12px', color: 'var(--muted)', fontSize: '12px', fontWeight: '600' }}>TIMESTAMP</th>
                       </tr>
                     </thead>
                     <tbody>
                       {federationLoading ? (
                         <tr>
-                          <td colSpan={5} style={{ padding: '16px', color: '#888' }}>Loading federation activity...</td>
+                          <td colSpan={5} style={{ padding: '16px', color: 'var(--muted)' }}>Loading federation activity...</td>
                         </tr>
                       ) : federationActivities.length === 0 ? (
                         <tr>
-                          <td colSpan={5} style={{ padding: '16px', color: '#888' }}>No federation activity recorded yet.</td>
+                          <td colSpan={5} style={{ padding: '16px', color: 'var(--muted)' }}>No federation activity recorded yet.</td>
                         </tr>
                       ) : federationActivities.map((activity) => (
                         <tr key={activity.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                          <td style={{ padding: '12px' }}>
+                          <td data-label="TYPE" style={{ padding: '12px' }}>
                             <span style={{
                               padding: '4px 8px',
                               borderRadius: '4px',
                               fontSize: '11px',
                               fontWeight: '600',
-                              background: activity.type === 'inbox' ? 'rgba(0,217,255,0.1)' : 'rgba(0,255,136,0.1)',
-                              color: activity.type === 'inbox' ? '#00d9ff' : '#00ff88'
+                              background: activity.type === 'inbox' ? 'var(--wash)' : 'var(--wash)',
+                              color: activity.type === 'inbox' ? 'var(--link)' : 'var(--link)'
                             }}>
                               {activity.type === 'inbox' ? '📥 IN' : '📤 OUT'}
                             </span>
                           </td>
-                          <td style={{ padding: '12px', fontSize: '13px' }}>
+                          <td data-label="DOMAIN" style={{ padding: '12px', fontSize: '13px' }}>
                             <code style={{ background: 'rgba(255,255,255,0.05)', padding: '4px 8px', borderRadius: '4px' }}>
                               {activity.domain}
                             </code>
                           </td>
-                          <td style={{ padding: '12px', fontSize: '13px', color: '#ccc' }}>{activity.activity_type}</td>
-                          <td style={{ padding: '12px' }}>
+                          <td data-label="ACTIVITY" style={{ padding: '12px', fontSize: '13px', color: 'var(--muted)' }}>{activity.activity_type}</td>
+                          <td data-label="STATUS" style={{ padding: '12px' }}>
                             <span style={{
                               padding: '4px 8px',
                               borderRadius: '4px',
                               fontSize: '11px',
-                              background: activity.status === 'success' ? 'rgba(0,255,136,0.1)' : 'rgba(255,170,0,0.1)',
-                              color: activity.status === 'success' ? '#00ff88' : '#ffaa00'
+                              background: activity.status === 'success' ? 'var(--wash)' : 'rgba(255,170,0,0.1)',
+                              color: activity.status === 'success' ? 'var(--link)' : '#ffaa00'
                             }}>
                               {activity.status === 'success' ? '✓' : '⏳'} {activity.status}
                             </span>
                           </td>
-                          <td style={{ padding: '12px', fontSize: '12px', color: '#888' }}>{formatTimestamp(activity.timestamp)}</td>
+                          <td data-label="TIMESTAMP" style={{ padding: '12px', fontSize: '12px', color: 'var(--muted)' }}>{formatTimestamp(activity.timestamp)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1345,110 +1196,53 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
         </main>
 
         {/* Right Sidebar - Admin Quick Stats */}
-        <aside className="admin-sidebar" style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '16px',
-          position: 'sticky',
-          top: '90px',
-          alignSelf: 'flex-start',
-          maxHeight: 'calc(100vh - 110px)',
-          overflowY: 'auto',
-          width: '320px',
-          flexShrink: 0,
-          padding: '24px 32px 24px 24px'
-        }}>
-          <div style={{
-            background: 'var(--bg-secondary)',
-            border: '1px solid var(--border-color)',
-            borderRadius: '12px',
-            padding: '20px'
-          }}>
-            <h3 style={{ margin: '0 0 16px 0', color: 'var(--text-primary)', fontSize: '16px', fontWeight: '600' }}>📊 Instance Stats</h3>
-            <div style={{ display: 'grid', gap: '12px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-color)' }}>
-                <span style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>Total Users</span>
-                <span style={{ color: '#00d9ff', fontWeight: '600', fontSize: '14px' }}>{totalUsers}</span>
+        <aside className="admin-sidebar">
+          <div>
+            <h3>Instance Stats</h3>
+            <div>
+              <div>
+                <span>Total Users</span>
+                <span>{totalUsers}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-color)' }}>
-                <span style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>Pending Requests</span>
-                <span style={{ color: '#ff006e', fontWeight: '600', fontSize: '14px' }}>{moderationRequests.length}</span>
+              <div>
+                <span>Pending Requests</span>
+                <span>{moderationRequests.length}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}>
-                <span style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>Suspended Users</span>
-                <span style={{ color: '#ff4444', fontWeight: '600', fontSize: '14px' }}>{suspendedUsers.length}</span>
+              <div>
+                <span>Suspended Users</span>
+                <span>{suspendedUsers.length}</span>
               </div>
             </div>
           </div>
 
-          <div style={{
-            background: 'var(--bg-secondary)',
-            border: '1px solid var(--border-color)',
-            borderRadius: '12px',
-            padding: '20px'
-          }}>
-            <h3 style={{ margin: '0 0 16px 0', color: 'var(--text-primary)', fontSize: '16px', fontWeight: '600' }}>🔧 Quick Actions</h3>
-            <div style={{ display: 'grid', gap: '8px' }}>
+          <div>
+            <h3>Quick Actions</h3>
+            <div>
               <button
                 onClick={() => onNavigate('moderation')}
-                style={{
-                  width: '100%',
-                  padding: '12px',
-                  background: 'rgba(0,217,255,0.1)',
-                  border: '1px solid #00d9ff',
-                  color: '#00d9ff',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: '500'
-                }}
               >
                 Content Moderation
               </button>
               <button
                 onClick={() => onNavigate('federation')}
-                style={{
-                  width: '100%',
-                  padding: '12px',
-                  background: 'rgba(255,0,110,0.1)',
-                  border: '1px solid #ff006e',
-                  color: '#ff006e',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: '500'
-                }}
               >
-                🌐 Federation Settings
+                Federation Settings
               </button>
               <button
                 onClick={() => setActiveTab('requests')}
-                style={{
-                  width: '100%',
-                  padding: '12px',
-                  background: moderationRequests.length > 0 ? 'rgba(255,68,68,0.1)' : 'rgba(255,255,255,0.05)',
-                  border: `1px solid ${moderationRequests.length > 0 ? '#ff4444' : '#333'}`,
-                  color: moderationRequests.length > 0 ? '#ff4444' : '#888',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: '500'
-                }}
               >
                 Review Requests {moderationRequests.length > 0 && `(${moderationRequests.length})`}
               </button>
             </div>
           </div>
 
-          <div style={{
-            background: 'var(--bg-secondary)',
-            border: '1px solid var(--border-color)',
-            borderRadius: '12px',
-            padding: '20px'
-          }}>
-            <h3 style={{ margin: '0 0 16px 0', color: 'var(--text-primary)', fontSize: '16px', fontWeight: '600' }}>Admin Info</h3>
+          <div>
+            <h3>Admin Info</h3>
             <div>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '13px', margin: '0 0 8px 0' }}>Logged in as:</p>
-              <p style={{ color: '#ff4444', fontWeight: '600', margin: '0 0 8px 0', fontSize: '15px' }}>@{userData?.username}</p>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '12px', margin: 0, padding: '8px 12px', background: 'rgba(255,68,68,0.1)', borderRadius: '6px', border: '1px solid rgba(255,68,68,0.3)' }}>
-                ⚡ Full admin privileges enabled
+              <p>Signed in as</p>
+              <p>@{userData?.username}</p>
+              <p>
+                Full admin privileges enabled
               </p>
             </div>
           </div>
@@ -1470,22 +1264,22 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
           zIndex: 2000
         }}>
           <div style={{
-            background: '#1a1a2e',
-            border: '1px solid #ff4444',
+            background: 'var(--paper)',
+            border: '1px solid var(--danger)',
             borderRadius: '16px',
             padding: '24px',
             width: '400px',
             maxWidth: '90%'
           }}>
-            <h2 style={{ color: '#ff4444', marginBottom: '16px' }}>Ban User</h2>
+            <h2 style={{ color: 'var(--danger)', marginBottom: '16px' }}>Ban User</h2>
             <div style={{ marginBottom: '16px' }}>
-              <p style={{ color: '#888', marginBottom: '8px' }}>You are about to suspend:</p>
-              <p style={{ color: '#fff', fontWeight: '600', fontSize: '18px' }}>
+              <p style={{ color: 'var(--muted)', marginBottom: '8px' }}>You are about to suspend:</p>
+              <p style={{ color: 'var(--ink)', fontWeight: '600', fontSize: '18px' }}>
                 @{banTarget.username}
               </p>
             </div>
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ color: '#888', display: 'block', marginBottom: '8px' }}>
+              <label style={{ color: 'var(--muted)', display: 'block', marginBottom: '8px' }}>
                 Reason for ban (optional):
               </label>
               <textarea
@@ -1496,9 +1290,9 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                   width: '100%',
                   padding: '12px',
                   background: 'rgba(0,0,0,0.3)',
-                  border: '1px solid #333',
+                  border: '1px solid var(--line)',
                   borderRadius: '8px',
-                  color: '#fff',
+                  color: 'var(--ink)',
                   resize: 'vertical',
                   minHeight: '80px'
                 }}
@@ -1515,8 +1309,8 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                   flex: 1,
                   padding: '12px',
                   background: 'rgba(255,255,255,0.05)',
-                  border: '1px solid #333',
-                  color: '#888',
+                  border: '1px solid var(--line)',
+                  color: 'var(--muted)',
                   borderRadius: '8px',
                   cursor: 'pointer'
                 }}
@@ -1530,8 +1324,8 @@ function AdminPageContent({ onNavigate, userData, handleLogout }) {
                   flex: 1,
                   padding: '12px',
                   background: 'rgba(255,68,68,0.2)',
-                  border: '1px solid #ff4444',
-                  color: '#ff4444',
+                  border: '1px solid var(--danger)',
+                  color: 'var(--danger)',
                   borderRadius: '8px',
                   cursor: 'pointer',
                   fontWeight: '600'

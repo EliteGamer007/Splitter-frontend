@@ -1,4 +1,5 @@
 'use client';
+import SectionHeader from '@/components/ui/SectionHeader';
 import TopReply from '@/components/ui/TopReply';
 import { FeedLoading } from '@/components/ui/SplitterLoading';
 import PageMore from '@/components/ui/PageMore';
@@ -50,17 +51,16 @@ export default function HashtagPage({ hashtag, onNavigate }) {
   // We no longer need the manual renderContent since SafeHTMLDisplay handles hashtags natively via event delegation
 
   return (
-    <div className="hashtag-page">
-      <div className="hashtag-page-header">
-        <button className="hashtag-back-btn" onClick={() => onNavigate('home')}>
-          ← Back
-        </button>
-        <h1>#{hashtag}</h1>
-        {!loading && <p className="hashtag-count">{totalCount} post{totalCount !== 1 ? 's' : ''}</p>}
-        <button className="hashtag-trending-link" onClick={() => onNavigate('trending')}>
-          View All Trending
-        </button>
-      </div>
+    <div className="hashtag-page split-section">
+      <SectionHeader title="Topic" onNavigate={onNavigate}/>
+      <main className="topic-body">
+        <div className="hashtag-page-header">
+          <div>
+            <h2>#{hashtag}</h2>
+            {!loading && <p>{totalCount} post{totalCount !== 1 ? 's' : ''}</p>}
+          </div>
+          <button onClick={()=>onNavigate('trending')}>All topics</button>
+        </div>
 
       {loading && (
         <FeedLoading text="Loading posts…"/>
@@ -96,7 +96,7 @@ export default function HashtagPage({ hashtag, onNavigate }) {
                   <strong className="hashtag-post-username">
                     {post.username || 'Unknown'}
                   </strong>
-                  <span className="hashtag-post-time">{formatTime(post.created_at)}</span>
+                  <button className="hashtag-post-time" aria-label="Open thread">{formatTime(post.created_at)}</button>
                 </div>
               </div>
               <div className="hashtag-post-content">
@@ -117,6 +117,7 @@ export default function HashtagPage({ hashtag, onNavigate }) {
           ))}
         </div>
       )}
+      </main>
     </div>
   );
 }
