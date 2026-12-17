@@ -16,7 +16,7 @@ import {
   encryptMessage,
   decryptMessage
 } from '@/lib/crypto';
-import LockIcon from '@/components/ui/LockIcon';
+import { ArrowLeft, Moon, Sun, Lock, ShieldCheck, UserRound, PenSquare, Send, MessagesSquare, Globe, ChevronLeft } from 'lucide-react';
 
 
 export default function DMPage({ onNavigate, userData, selectedUser }) {
@@ -43,7 +43,12 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
   const [readyThreadId,setReadyThreadId] = useState(null);
   const [sharedSecret, setSharedSecret] = useState(null);
   const [isEncryptionReady, setIsEncryptionReady] = useState(false);
-  const [recruitPublicKey, setRecruitPublicKey] = useState(null); // For new chats
+  const [showInbox, setShowInbox] = useState(false);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [messageError, setMessageError] = useState('');
+  const activeThread = useRef(null);
+  const requestId = useRef(0);
+  const drafts = useRef(new Map());
   const [keyError, setKeyError] = useState('');
   const [encryptionStatus, setEncryptionStatus] = useState('loading'); // loading, ready, missing_keys, recipient_missing_keys
   const [decryptedPreviews, setDecryptedPreviews] = useState({}); // Store decrypted previews by thread ID
@@ -54,7 +59,7 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
   const sharedSecretsRef = useRef({});
 
   const getOfflineQueueKey = () => {
-    const uid = userData?.id || 'anonymous';
+
     return scopedStorageKey('dm-offline-queue',userData?.id);
   };
 
@@ -94,30 +99,17 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
       const remaining = queue.filter((entry) => !successIds.has(entry.client_message_id));
       saveOfflineQueue(remaining);
 
-      if (selectedThread) {
-        await selectThread(selectedThread);
-      }
+      if (selectedThread && activeThread.current === selectedThread.id) await loadMessages(selectedThread.id);
       await fetchThreads();
     } catch (err) {
       console.warn('Offline DM sync failed; will retry later:', err?.message || err);
     }
   };
 
-  const renderAvatar = (user, className = '', size = 40) => {
-    const raw = user?.avatar_url || user?.avatar || '';
-    const resolved = resolveMediaUrl(raw);
-    if (resolved) {
-      return (
-        <ProtectedImage
-          src={resolved}
-          alt={`${user?.username || 'user'} avatar`}
-          className={className}
-          style={className ? undefined : { width: size, height: size, borderRadius: '50%', objectFit: 'cover' }}
-        />
-      );
-    }
-    return '👤';
-  };
+  const renderAvatar = (user, className) => (
+    <ProtectedImage avatarName={user?.username || ''} src={resolveMediaUrl(user?.avatar_url || user?.avatar)}
+      className={className || 'dm-face'} alt={(user?.username || 'User') + ' avatar'} />
+  );
 
   const resolveRemoteRecipientKey = async (user) => {
     try {
@@ -217,6 +209,7 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
 
       if (!selectedThread || !myKeyPair) return;
 
+      setEncryptionStatus('loading');
       const otherUser = getOtherUser(selectedThread);
       let otherUserPublicKey = otherUser.encryption_public_key;
 
@@ -229,9 +222,9 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
 
       if (!otherUserPublicKey && otherUser?.is_remote) {
         const resolvedKey = await resolveRemoteRecipientKey(otherUser);
-        if (resolvedKey) {
+        if (resolvedKey && !cancelled) {
           otherUserPublicKey = resolvedKey;
-          setSelectedThread((prev) => prev ? {
+          setSelectedThread((prev) => prev?.id === selectedThread.id ? {
             ...prev,
             other_user: {
               ...prev.other_user,
@@ -241,6 +234,7 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
         }
       }
 
+      if (cancelled) return;
       if (!otherUserPublicKey) {
         setEncryptionStatus('recipient_missing_keys');
         return;
@@ -266,6 +260,7 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
         setIsEncryptionReady(true);
         setEncryptionStatus('ready');
       } catch (err) {
+        if (cancelled) return;
         console.error('Failed to setup encryption:', err);
         setEncryptionStatus('error');
       }
@@ -277,8 +272,9 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
 
   // Decrypt Messages when Messages or SharedSecret changes
   useEffect(() => {
+    let cancelled = false;
     async function decryptAll() {
-      if (!sharedSecret || messages.length === 0) return;
+      if (!sharedSecret || readyThreadId !== selectedThread?.id || messages.length === 0) return;
 
       const decryptedMessages = await Promise.all(messages.map(async (msg) => {
         // Skip already decrypted messages
@@ -301,36 +297,38 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
             }
           } catch (e) {
             console.error("Malformed ciphertext JSON", e, msg.id);
-            return { ...msg, content: '🔒 Malformed encrypted message', decrypted: true, error: true };
+            return { ...msg, content: 'This encrypted message could not be read', decrypted: true, error: true };
           }
 
           const decryptedText = await decryptMessage(content, iv, sharedSecret);
           return { ...msg, content: decryptedText, decrypted: true };
         } catch (err) {
           // If it's a known decryption failure, don't spam console with full error
-          return { ...msg, content: '🔒 Old encrypted message (keys changed)', decrypted: true, error: true };
+          return { ...msg, content: 'Encrypted message · original key needed', decrypted: true, error: true };
         }
       }));
 
       const needsUpdate = decryptedMessages.some((msg, i) =>
         msg.content !== messages[i]?.content || msg.decrypted !== messages[i]?.decrypted
       );
-      if (needsUpdate) {
+      if (needsUpdate && !cancelled) {
         setMessages(decryptedMessages);
       }
     }
 
     decryptAll();
-  }, [messages, sharedSecret]);
+    return () => { cancelled = true; };
+  }, [messages, sharedSecret, readyThreadId, selectedThread?.id]);
 
 
   // Auto-scroll to bottom of messages
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView?.({ block: 'end' });
   }, [messages]);
 
   // Decrypt last message preview for conversation list
   useEffect(() => {
+    let cancelled = false;
     async function decryptPreviews() {
       if (!myKeyPair || threads.length === 0) return;
 
@@ -351,17 +349,18 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
             const decryptedText = await decryptMessage(parsed.c, parsed.iv, secret);
             newPreviews[thread.id] = decryptedText.substring(0, 30) + (decryptedText.length > 30 ? '...' : '');
           } else {
-            newPreviews[thread.id] = '🔒 Encrypted';
+            newPreviews[thread.id] = 'Encrypted message';
           }
         } catch (err) {
-          newPreviews[thread.id] = '🔒 Old encrypted message';
+          newPreviews[thread.id] = 'Encrypted message';
         }
       }
 
-      setDecryptedPreviews(newPreviews);
+      if (!cancelled) setDecryptedPreviews(newPreviews);
     }
 
     decryptPreviews();
+    return () => { cancelled = true; };
   }, [threads, myKeyPair]);
 
   // Check if message is deletable/editable (within 3 hours)
@@ -378,9 +377,7 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
     try {
       await messageApi.deleteMessage(messageId);
       // Refresh messages
-      if (selectedThread) {
-        await selectThread(selectedThread);
-      }
+      if (selectedThread && activeThread.current === selectedThread.id) await loadMessages(selectedThread.id);
       // Refresh thread list to update preview
       await fetchThreads();
     } catch (err) {
@@ -405,9 +402,7 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
       setEditMessage('');
 
       // Refresh messages
-      if (selectedThread) {
-        await selectThread(selectedThread);
-      }
+      if (selectedThread && activeThread.current === selectedThread.id) await loadMessages(selectedThread.id);
       // Refresh thread list to update preview
       await fetchThreads();
     } catch (err) {
@@ -423,8 +418,8 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
       setThreads(result.threads || []);
 
       // If we have threads and none selected, select the first one
-      if (result.threads?.length > 0 && !selectedThread) {
-        selectThread(result.threads[0]);
+      if (result.threads?.length > 0 && !activeThread.current && !selectedUser) {
+        openThread(result.threads[0]);
       }
     } catch (err) {
       setLoadError(err.message || 'Could not load conversations.');
@@ -433,50 +428,39 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
     }
   };
 
-  const selectThread = async (thread) => {
-    setSelectedThread(thread);
+  // A late response must never replace the conversation currently on screen.
+  const loadMessages = async (id) => {
+    const request = ++requestId.current;
+    setLoadingMessages(true);
+    setMessageError('');
     try {
-      const result = await messageApi.getMessages(thread.id);
-      // Messages come with ciphertext. Transformation happens in useEffect.
-      setMessages(result.messages || []);
+      const result = await messageApi.getMessages(id);
+      if (request === requestId.current) setMessages(result.messages || []);
     } catch (err) {
-      setLoadError(err.message || 'Could not load messages.');
-      setMessages([]);
+      if (request === requestId.current) setMessageError(err.message || 'Could not load messages.');
+    } finally {
+      if (request === requestId.current) setLoadingMessages(false);
     }
   };
 
-  const handleGenerateEncryptionKeys = async () => {
-    try {
-      // Generate new ECDH P-256 encryption keys (lightweight, no Ed25519 dependency)
-      const currentUser = await userApi.getCurrentUser();
-      const generated = await ensureEncryptionKeys(currentUser);
+  const openThread = (thread) => {
+    setShowInbox(false);
+    if (activeThread.current === thread.id) return;
+    activeThread.current = thread.id;
+    setMessageText(drafts.current.get(thread.id) || '');
+    setEditingMessageId(null);
+    setEditMessage('');
+    setLegacyPlaintext(false);
+    setMessages([]);
+    setSelectedThread(thread);
+    loadMessages(thread.id);
+  };
 
-      if (!generated.encryptionPublicKeyBase64 || !generated.encryptionPrivateKeyBase64) {
-        throw new Error('Failed to generate encryption keys');
-      }
-
-      // Update user's encryption key on backend
-      if (!currentUser.encryption_public_key) await userApi.updateEncryptionKey(generated.encryptionPublicKeyBase64);
-
-      // Update state with the generated keys
-      setMyKeyPair({
-        publicKey: null,
-        privateKey: null,
-        publicKeyBase64: '',
-        privateKeyBase64: '',
-        did: '',
-        encryptionPrivateKey: generated.encryptionPrivateKey,
-        encryptionPublicKey: generated.encryptionPublicKey,
-        encryptionPrivateKeyBase64: generated.encryptionPrivateKeyBase64,
-        encryptionPublicKeyBase64: generated.encryptionPublicKeyBase64,
-      });
-      setEncryptionStatus('ready');
-
-      alert('✅ Encryption keys generated successfully! E2E encryption is now active.');
-    } catch (err) {
-      console.error('Failed to generate encryption keys:', err);
-      alert('Failed to generate encryption keys: ' + err.message);
-    }
+  const showSentMessage = (message) => {
+    drafts.current.delete(selectedThread.id);
+    if (activeThread.current !== selectedThread.id) return;
+    setMessages(prev => [...prev, message]);
+    setMessageText('');
   };
 
   const handleSendMessage = async () => {
@@ -520,8 +504,7 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
           queued_offline: true,
         };
 
-        setMessages(prev => [...prev, queuedLocalMessage]);
-        setMessageText('');
+        showSentMessage(queuedLocalMessage);
         return;
       }
 
@@ -537,8 +520,7 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
         decrypted: true
       };
 
-      setMessages(prev => [...prev, newMsg]);
-      setMessageText('');
+      showSentMessage(newMsg);
 
       // Refresh threads to update last message
       fetchThreads();
@@ -570,7 +552,7 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
             client_created_at: clientCreatedAt,
           });
 
-          setMessages(prev => [...prev, {
+          showSentMessage({
             id: `queued-${clientMessageId}`,
             thread_id: selectedThread.id,
             sender_id: userData?.id,
@@ -582,8 +564,7 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
             created_at: clientCreatedAt,
             decrypted: true,
             queued_offline: true,
-          }]);
-          setMessageText('');
+          });
           setIsOffline(true);
           return;
         } catch (queueErr) {
@@ -672,7 +653,7 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
 
       // Refresh threads and select the new one
       await fetchThreads();
-      selectThread(result.thread);
+      openThread(result.thread);
     } catch (err) {
       console.error('Failed to start conversation:', err);
       alert('Failed to start conversation: ' + err.message);
@@ -689,434 +670,163 @@ export default function DMPage({ onNavigate, userData, selectedUser }) {
     return thread.other_user || { username: 'Unknown', display_name: 'Unknown User' };
   };
 
+  const peer = selectedThread && getOtherUser(selectedThread);
+  const domainOf = (user) => user.domain || user.instance_domain;
+  const remote = (user) => user.is_remote || (domainOf(user) && !['localhost',currentInstance.domain].includes(domainOf(user)));
+  const encrypted = !legacyPlaintext && isEncryptionReady && readyThreadId === selectedThread?.id;
+  const status = legacyPlaintext ? 'Plaintext on · the server can read new messages'
+    : encrypted ? 'End-to-end encrypted'
+    : keyError || ({
+      recipient_missing_keys: 'Waiting for the recipient to set up encryption',
+      missing_keys: 'Encryption keys unavailable on this device',
+      error: 'Unable to verify encryption keys',
+    }[encryptionStatus] || 'Checking encryption keys…');
+
   return (
     <div className="dm-container">
+      <header className="dm-bar">
+        <button aria-label="Back to home" onClick={() => onNavigate('home')}><ArrowLeft size={19}/></button>
+        <h1>Messages</h1>
+        <button aria-label="Profile" onClick={() => onNavigate('profile')}><UserRound size={17}/><span>Profile</span></button>
+        <button aria-label="Security" onClick={() => onNavigate('security')}><ShieldCheck size={17}/><span>Security</span></button>
+        <button aria-label="Toggle color theme" onClick={toggleTheme}>{isDarkMode ? <Sun size={18}/> : <Moon size={18}/>}</button>
+      </header>
 
-      {loadError && <div role="alert">{loadError} <button onClick={fetchThreads}>Retry conversations</button></div>}
-      {/* Top Navigation */}
-      <div className="dm-navbar">
-        <button
-          className="nav-button back-button"
-          onClick={() => onNavigate('home')}
-        >
-          ← Back
-        </button>
-        <h1 className="navbar-title">Messages <LockIcon size={18} style={{ marginLeft: '6px' }} /></h1>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: '10px' }}>
-          <button onClick={() => onNavigate('profile')} style={{ padding: '8px 12px', background: 'rgba(0,217,255,0.1)', border: '1px solid #00d9ff', color: '#00d9ff', borderRadius: '6px', cursor: 'pointer' }}>Profile</button>
-          <button onClick={() => onNavigate('security')} style={{ padding: '8px 12px', background: 'rgba(0,217,255,0.1)', border: '1px solid #00d9ff', color: '#00d9ff', borderRadius: '6px', cursor: 'pointer' }}>🔐 Security</button>
-          <button onClick={toggleTheme} style={{ padding: '8px 12px', background: 'rgba(0,217,255,0.1)', border: '1px solid #00d9ff', color: '#00d9ff', borderRadius: '6px', cursor: 'pointer' }}>{isDarkMode ? '🌙' : '☀️'}</button>
-        </div>
-      </div>
-
-      <div className="dm-content">
-        {/* Sidebar - Inbox */}
-        <div className="dm-sidebar">
-          <div className="sidebar-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="dm-content" data-view={showInbox || !peer ? 'list' : 'chat'}>
+        <aside className="dm-sidebar">
+          <div className="dm-toolbar">
             <h2>Inbox</h2>
-            <button
-              onClick={() => setShowNewChat(!showNewChat)}
-              style={{
-                padding: '6px 12px',
-                background: showNewChat ? 'rgba(255,68,68,0.2)' : 'rgba(0,217,255,0.2)',
-                border: `1px solid ${showNewChat ? '#ff4444' : '#00d9ff'}`,
-                color: showNewChat ? '#ff4444' : '#00d9ff',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                fontSize: '14px'
-              }}
-            >
-              {showNewChat ? '✕ Cancel' : '+ New'}
+            <button aria-expanded={showNewChat} onClick={() => setShowNewChat(!showNewChat)}>
+              <PenSquare size={15}/>{showNewChat ? 'Cancel' : 'New message'}
             </button>
           </div>
-
-          {/* New Chat Search */}
           {showNewChat && (
-            <div style={{ padding: '12px', borderBottom: '1px solid #333' }}>
-              <input
-                type="text"
-                placeholder="Search users to message..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '10px',
-                  background: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)',
-                  border: `1px solid ${isDarkMode ? '#333' : '#cbd5e1'}`,
-                  borderRadius: '6px',
-                  color: isDarkMode ? '#fff' : '#111827',
-                  fontSize: '14px'
-                }}
-              />
-              {isSearching && (
-                <div style={{ padding: '8px', color: '#666', textAlign: 'center' }}>
-                  Searching...
-                </div>
-              )}
-              {searchResults.length > 0 && (
-                <div style={{ marginTop: '8px' }}>
-                  {searchResults.map((user, idx) => (
-                    <div
-                      key={`${user.id || 'user'}-${user.domain || user.instance_domain || 'local'}-${idx}`}
-                      onClick={() => startConversationWithUser(user)}
-                      style={{
-                        padding: '10px',
-                        background: isDarkMode ? 'rgba(0,217,255,0.1)' : 'rgba(2,132,199,0.08)',
-                        border: `1px solid ${isDarkMode ? 'transparent' : 'rgba(148,163,184,0.45)'}`,
-                        borderRadius: '6px',
-                        marginBottom: '4px',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px'
-                      }}
-                    >
-                      <div style={{
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '50%',
-                        background: 'linear-gradient(135deg, #00d9ff, #00ff88)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}>
-                        {renderAvatar(user, '', 32)}
-                      </div>
-                      <div>
-                        <div style={{ color: isDarkMode ? '#fff' : '#111827', fontWeight: '600', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          {user.display_name || user.username}
-                          {user.is_remote && (
-                            <span style={{
-                              fontSize: '10px',
-                              padding: '1px 6px',
-                              background: 'rgba(255,136,0,0.2)',
-                              color: '#ff8800',
-                              borderRadius: '4px',
-                              border: '1px solid rgba(255,136,0,0.3)'
-                            }}>🌐 {user.domain || 'Remote'}</span>
-                          )}
-                        </div>
-                        <div style={{ color: isDarkMode ? '#666' : '#475569', fontSize: '12px' }}>
-                          @{user.username}@{user.domain || user.instance_domain || 'local'}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+            <div className="dm-search">
+              <input autoFocus type="search" placeholder="Search by username" aria-label="Search users to message"
+                value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+              {isSearching && <p role="status">Searching…</p>}
+              {searchResults.map(user => (
+                <button className="dm-row" key={user.id + domainOf(user)} onClick={() => startConversationWithUser(user)}>
+                  {renderAvatar(user)}
+                  <span><strong>{user.display_name || user.username}</strong><small>@{user.username}@{domainOf(user) || 'local'}</small></span>
+                </button>
+              ))}
             </div>
           )}
-
-          <div className="conversations-list">
-            {isLoading ? (
-              <div style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
-                Loading conversations...
-              </div>
-            ) : threads.length === 0 ? (
-              <div style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
-                <p>No conversations yet</p>
-                <p style={{ fontSize: '12px', marginTop: '8px' }}>
-                  Click "+ New" to start messaging someone
-                </p>
-              </div>
-            ) : (
-              threads.map(thread => {
-                const otherUser = getOtherUser(thread);
+          {loadError && <p className="dm-note" role="alert">{loadError} <button onClick={fetchThreads}>Retry conversations</button></p>}
+          <div className="dm-list">
+            {isLoading && !threads.length ? <p className="dm-note">Loading conversations…</p>
+              : !threads.length && !loadError ? <p className="dm-note">Your inbox is empty. Choose New message to find someone.</p>
+              : threads.map(thread => {
+                const user = getOtherUser(thread);
+                const last = thread.last_message;
                 return (
-                  <div
-                    key={thread.id}
-                    className={`conversation-item ${selectedThread?.id === thread.id ? 'active' : ''}`}
-                    onClick={() => selectThread(thread)}
-                  >
-                    <div className="conversation-avatar">
-                      {renderAvatar(otherUser, 'conversation-avatar-image')}
-                    </div>
-                    <div className="conversation-info">
-                      <div className="conversation-name">
-                        @{otherUser.username}
-                        {otherUser.instance_domain && otherUser.instance_domain !== 'localhost' && otherUser.instance_domain !== currentInstance.domain && (
-                          <span className="remote-indicator">🌐</span>
-                        )}
-                      </div>
-                      <div className="conversation-preview">
-                        {thread.last_message?.deleted_at ? (
-                          <span style={{ fontStyle: 'italic', opacity: 0.6 }}>Message deleted</span>
-                        ) : thread.last_message?.ciphertext
-                          ? (decryptedPreviews[thread.id] || '🔒 Decrypting...')
-                          : (thread.last_message?.content?.substring(0, 30) || 'No messages yet') + (thread.last_message?.content?.length > 30 ? '...' : '')}
-                      </div>
-                    </div>
-                    {thread.unread_count > 0 && (
-                      <div style={{
-                        background: '#00d9ff',
-                        color: '#000',
-                        borderRadius: '50%',
-                        width: '20px',
-                        height: '20px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '11px',
-                        fontWeight: '700'
-                      }}>
-                        {thread.unread_count}
-                      </div>
-                    )}
-                    <div className="encryption-badge" title="Supports ECDH encryption when both participants have keys"><LockIcon size={12} /></div>
-                  </div>
+                  <button key={thread.id} className="dm-row" aria-current={selectedThread?.id === thread.id}
+                    onClick={() => openThread(thread)}>
+                    {renderAvatar(user, 'conversation-avatar-image')}
+                    <span>
+                      <strong>@{user.username} {remote(user) && <Globe size={13} aria-label={domainOf(user) || 'Remote'}/>}</strong>
+                      <small>{last?.deleted_at ? 'Message deleted' : last?.ciphertext ?
+                        decryptedPreviews[thread.id] || 'Encrypted message' : last?.content || 'No messages yet'}</small>
+                    </span>
+                    {thread.unread_count > 0 ? <b>{thread.unread_count}</b> : last?.ciphertext ? <Lock size={13}/> : null}
+                  </button>
                 );
-              })
-            )}
+              })}
+            <PageMore items={threads} limit={30} loadPage={async (limit,offset)=>(await messageApi.getThreads(undefined,limit,offset)).threads || []} onPage={rows=>setThreads(prev=>[...prev,...rows])}/>
           </div>
-        <PageMore items={threads} limit={30} loadPage={async (limit,offset)=>(await messageApi.getThreads(undefined,limit,offset)).threads || []} onPage={rows=>setThreads(previous=>[...previous,...rows])} label="Load more conversations" />
-        </div>
+        </aside>
 
-        {/* Chat Window */}
-        <div className="dm-chat-window">
-          {!selectedThread ? (
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '100%',
-              color: '#666'
-            }}>
-              <div style={{ fontSize: '48px', marginBottom: '16px' }}>💬</div>
-              <h3 style={{ color: '#fff', marginBottom: '8px' }}>Select a conversation</h3>
-              <p>Choose a conversation from the sidebar or start a new one</p>
-            </div>
+        <section className="dm-chat-window">
+          {!peer ? (
+            <div className="dm-empty"><MessagesSquare size={36}/><h2>Select a conversation</h2>
+              <p>Choose someone from your inbox or start a new message.</p></div>
           ) : (
             <>
-              {/* Chat Header */}
-              <div className="chat-header">
-                <div className="chat-header-info">
-                  <div className="chat-avatar">
-                    {renderAvatar(getOtherUser(selectedThread), 'chat-avatar-image')}
-                  </div>
-                  <div className="chat-title-section">
-                    <h2 className="chat-title">@{getOtherUser(selectedThread).username}</h2>
-                    <div className="chat-status">
-                      {getOtherUser(selectedThread).instance_domain && getOtherUser(selectedThread).instance_domain !== 'localhost' && getOtherUser(selectedThread).instance_domain !== currentInstance.domain && (
-                        <span className="status-text">🌐 Remote • </span>
-                      )}
-
-                      {keyError && <span role="alert">{keyError} <button onClick={() => onNavigate('security')}>Recover keys</button></span>}
-                      {encryptionStatus === 'ready' && <span className="status-text" style={{ color: '#00ff88' }}><LockIcon size={13} style={{ marginRight: '4px', color: '#00ff88' }} />Encrypted with ECDH + AES-GCM (no forward secrecy)</span>}
-                      {encryptionStatus === 'loading' && <span className="status-text">🔄 Verifying Keys...</span>}
-                      {encryptionStatus === 'recipient_missing_keys' && <span className="status-text" style={{ color: '#ffaa00' }}>⚠️ Recipient has no keys</span>}
-                      {encryptionStatus === 'missing_keys' && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span className="status-text" style={{ color: '#ff4444' }}>⚠️ No encryption keys</span>
-                          <button
-                            onClick={handleGenerateEncryptionKeys}
-                            style={{
-                              padding: '4px 12px',
-                              background: '#00d9ff',
-                              border: 'none',
-                              borderRadius: '4px',
-                              color: '#000',
-                              cursor: 'pointer',
-                              fontSize: '11px',
-                              fontWeight: '600'
-                            }}
-                            title="Generate encryption keys to enable E2E encryption"
-                          >
-                            🔐 Generate Keys & Enable E2E
-                          </button>
-                        </div>
-                      )}
-                      {encryptionStatus === 'error' && <span className="status-text" style={{ color: '#ff4444' }}>❌ Encryption Error</span>}
-
-                    </div>
-                  </div>
+              <header className="dm-peer">
+                <button className="dm-back" aria-label="Back to inbox" onClick={() => setShowInbox(true)}><ChevronLeft/></button>
+                {renderAvatar(peer, 'chat-avatar-image')}
+                <div>
+                  <h2>@{peer.username}{remote(peer) && <small> @{domainOf(peer) || 'remote'}</small>}</h2>
+                  <p role={keyError ? 'alert' : 'status'} data-ready={encrypted}>
+                    {encrypted && <Lock size={12}/>} {status}
+                    {keyError && <> <button onClick={() => onNavigate('security')}>Recover keys</button></>}
+                  </p>
                 </div>
-              </div>
+              </header>
+              {isOffline && <p className="dm-note">Offline. Queued messages will sync when you reconnect.</p>}
 
-              {/* Encryption Banner */}
-              <div className="encryption-banner" style={{
-                background: encryptionStatus === 'ready' ? 'rgba(0, 255, 136, 0.1)' : 'rgba(255, 170, 0, 0.1)',
-                borderColor: encryptionStatus === 'ready' ? '#00ff88' : '#ffaa00'
-              }}>
-                {encryptionStatus === 'ready'
-                  ? <><LockIcon size={13} style={{ marginRight: '4px' }} />Messages are end-to-end encrypted. Only you and the recipient can read them.</>
-                  : '⚠️ End-to-end encryption is not active. Keys may be missing.'}
-              </div>
-
-              {isOffline && (
-                <div className="encryption-banner" style={{
-                  background: 'rgba(255, 170, 0, 0.15)',
-                  borderColor: '#ffaa00',
-                  marginTop: '8px'
-                }}>
-                  📡 Offline mode: messages are queued locally and will sync automatically when connection is restored.
-                </div>
-              )}
-
-              {/* Messages Area */}
-              <div className="messages-area">
-                {messages.length === 0 ? (
-                  <div style={{ padding: '40px', textAlign: 'center', color: '#666' }}>
-                    <p>No messages yet. Start the conversation!</p>
-                  </div>
-                ) : (
-                  messages.map((msg) => {
-                    const isSent = msg.sender_id === userData?.id;
-                    const canModify = isSent && canModifyMessage(msg.created_at);
-                    const isDeleted = msg.deleted_at;
-                    const isEdited = msg.edited_at;
-
-                    return (
-                      <div
-                        key={msg.id}
-                        className={`message-bubble ${isSent ? 'sent' : 'received'}`}
-                      >
-                        {isDeleted ? (
-                          <div className="message-content" style={{ fontStyle: 'italic', opacity: 0.6 }}>
-                            {isSent ? 'You deleted this message' : 'This message was deleted'}
-                          </div>
-                        ) : editingMessageId === msg.id ? (
-                          <div>
-                            <textarea
-                              value={editMessage}
-                              onChange={(e) => setEditMessage(e.target.value)}
-                              style={{
-                                width: '100%',
-                                minHeight: '60px',
-                                padding: '8px',
-                                borderRadius: '6px',
-                                border: '1px solid #333',
-                                background: 'rgba(0,0,0,0.3)',
-                                color: '#fff',
-                                fontSize: '14px',
-                                fontFamily: 'inherit'
-                              }}
-                            />
-                            <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-                              <button
-                                onClick={() => submitEdit(msg.id)}
-                                style={{
-                                  padding: '4px 12px',
-                                  background: '#00d9ff',
-                                  border: 'none',
-                                  borderRadius: '4px',
-                                  color: '#000',
-                                  cursor: 'pointer',
-                                  fontSize: '12px',
-                                  fontWeight: '600'
-                                }}
-                              >
-                                Save
-                              </button>
-                              <button
-                                onClick={() => { setEditingMessageId(null); setEditMessage(''); }}
-                                style={{
-                                  padding: '4px 12px',
-                                  background: 'transparent',
-                                  border: '1px solid #666',
-                                  borderRadius: '4px',
-                                  color: '#999',
-                                  cursor: 'pointer',
-                                  fontSize: '12px'
-                                }}
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="message-content">
-                              {msg.content}
-                              {msg.queued_offline && (
-                                <span style={{ marginLeft: '6px', fontSize: '11px', opacity: 0.8 }}>⏳ Queued</span>
-                              )}
-                              {isEdited && (
-                                <span style={{ marginLeft: '6px', fontSize: '11px', opacity: 0.7 }}>✏️ Edited</span>
-                              )}
-                            </div>
-                            <div className="message-meta">
-                              <span className="message-timestamp">
-                                {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                              </span>
-                              {msg.ciphertext && <span className="message-encryption" title="End-to-end encrypted"><LockIcon size={11} /></span>}
-                            </div>
-                            {canModify && !isDeleted && (
-                              <div style={{ display: 'flex', gap: '6px', marginTop: '8px', fontSize: '11px' }}>
-                                <button
-                                  onClick={() => handleEditMessage(msg.id, msg)}
-                                  style={{
-                                    padding: '2px 8px',
-                                    background: 'rgba(255,255,255,0.1)',
-                                    border: '1px solid rgba(255,255,255,0.2)',
-                                    borderRadius: '3px',
-                                    color: '#fff',
-                                    cursor: 'pointer',
-                                    fontSize: '10px'
-                                  }}
-                                  title="Edit (within 3 hours)"
-                                >
-                                  ✏️ Edit
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteMessage(msg.id)}
-                                  style={{
-                                    padding: '2px 8px',
-                                    background: 'rgba(255,68,68,0.2)',
-                                    border: '1px solid rgba(255,68,68,0.4)',
-                                    borderRadius: '3px',
-                                    color: '#ff4444',
-                                    cursor: 'pointer',
-                                    fontSize: '10px'
-                                  }}
-                                  title="Delete (within 3 hours)"
-                                >
-                                  🗑️ Delete
-                                </button>
+              <div className="messages-area" key={selectedThread.id}>
+                {messageError && <p className="dm-note" role="alert">{messageError} <button onClick={() => loadMessages(selectedThread.id)}>Retry</button></p>}
+                {!messages.length && !messageError && <p className="dm-note">{loadingMessages ? 'Loading messages…' : 'No messages yet. Start the conversation.'}</p>}
+                {messages.map((msg,index) => {
+                  const isSent = msg.sender_id === userData?.id;
+                  const unreadable = msg.ciphertext && (!msg.decrypted || msg.error);
+                  const canModify = isSent && !msg.queued_offline && canModifyMessage(msg.created_at);
+                  const date = new Date(msg.created_at);
+                  const newDay = index === 0 || date.toDateString() !== new Date(messages[index-1].created_at).toDateString();
+                  return (
+                    <div key={msg.id}>
+                      {newDay && <p className="dm-day">{date.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</p>}
+                      <div className={'message-bubble ' + (isSent ? 'sent' : 'received')}>
+                        {msg.deleted_at ? <em>{isSent ? 'You deleted this message' : 'This message was deleted'}</em>
+                          : editingMessageId === msg.id ? (
+                            <>
+                              <textarea aria-label="Edit message" value={editMessage} onChange={e => setEditMessage(e.target.value)}/>
+                              <div className="dm-meta">
+                                <button onClick={() => submitEdit(msg.id)}>Save</button>
+                                <button onClick={() => {setEditingMessageId(null); setEditMessage('');}}>Cancel</button>
                               </div>
-                            )}
-                          </>
-                        )}
+                            </>
+                          ) : (
+                            <>
+                              <div className="message-content">{unreadable ?
+                                <em>{msg.error ? msg.content : 'Encrypted message · key needed'}</em> : msg.content}</div>
+                              <div className="dm-meta">
+                                {msg.queued_offline && 'Queued'} {msg.edited_at && 'Edited'}
+                                <time dateTime={msg.created_at}>{formatTimestamp(msg.created_at)}</time>
+                                {msg.ciphertext && <Lock size={11} aria-label="Encrypted"/>}
+                                {canModify && <>
+                                  {!unreadable && <button title="Edit (within 3 hours)" onClick={() => handleEditMessage(msg.id, msg)}>Edit</button>}
+                                  <button title="Delete (within 3 hours)" onClick={() => handleDeleteMessage(msg.id)}>Delete</button>
+                                </>}
+                              </div>
+                            </>
+                          )}
                       </div>
-                    );
-                  })
-                )}
-                <PageMore key={selectedThread.id} limit={30} items={messages} loadPage={async(limit,offset)=>(await messageApi.getMessages(selectedThread.id,limit,offset)).messages || []} onPage={rows=>setMessages(previous=>[...previous,...rows])} label="Load more messages" />
-                <div ref={messagesEndRef} />
+                    </div>
+                  );
+                })}
+                <PageMore key={selectedThread.id} limit={30} items={messages} label="Load newer messages"
+                  loadPage={async(limit,offset)=>(await messageApi.getMessages(selectedThread.id,limit,offset)).messages || []}
+                  onPage={rows=>{ if (activeThread.current === selectedThread.id) setMessages(prev=>[...prev,...rows]); }}/>
+                <div ref={messagesEndRef}/>
               </div>
 
-              {/* Input Box */}
-              <label style={{padding:'8px 16px',display:'block'}}><input type="checkbox" checked={legacyPlaintext} onChange={e => setLegacyPlaintext(e.target.checked)} /> Use legacy plaintext for this conversation (server can read messages)</label>
-              {legacyPlaintext && <p role="status">Legacy plaintext selected. New messages are not end-to-end encrypted.</p>}
-              <div className="message-input-box">
-                <textarea
-                  className="message-input"
-                  placeholder={encryptionStatus === 'ready' ? "Type an encrypted message..." : "Type a message..."}
-                  value={messageText}
-                  onChange={(e) => setMessageText(e.target.value)}
-                  onKeyPress={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      handleSendMessage();
-                    }
-                  }}
-                  disabled={isSending}
-                ></textarea>
-                <button
-                  className="send-button"
-                  onClick={handleSendMessage}
-                  disabled={!messageText.trim() || isSending}
-                  title={encryptionStatus === 'ready' ? "Send encrypted" : "Send"}
-                  style={{
-                    background: encryptionStatus === 'ready' ? 'linear-gradient(135deg, #00d9ff, #00ff88)' : undefined
-                  }}
-                >
-                  {isSending ? 'Sending...' : (encryptionStatus === 'ready' ? <><LockIcon size={13} style={{ marginRight: '4px' }} />Send</> : 'Send')}
-                </button>
+              <div className="dm-compose">
+                <label><input type="checkbox" checked={legacyPlaintext} onChange={e => setLegacyPlaintext(e.target.checked)}/>
+                  Use legacy plaintext for this chat (server can read messages)</label>
+                <div>
+                  <textarea className="message-input" rows={1} aria-label="Message"
+                    placeholder={encrypted ? 'Type an encrypted message...' : 'Type a message...'}
+                    value={messageText} onChange={e => {
+                      setMessageText(e.target.value);
+                      drafts.current.set(selectedThread.id,e.target.value);
+                    }} onKeyDown={e => {
+                      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        if (!loadingMessages) handleSendMessage();
+                      }
+                    }} disabled={isSending}/>
+                  <button onClick={handleSendMessage} disabled={!messageText.trim() || isSending || loadingMessages}
+                    title={encrypted ? 'Send encrypted' : 'Send'}>
+                    <Send size={16} aria-hidden="true"/>{isSending ? 'Sending…' : 'Send'}
+                  </button>
+                </div>
               </div>
             </>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

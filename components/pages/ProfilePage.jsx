@@ -40,20 +40,8 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
   const hasExternalProfile = !!viewingRemoteUser;
   const profileTargetId = viewingUserId || viewingRemoteUser?.id || null;
 
-  const isImageURL = (value) => typeof value === 'string' && (value.startsWith('http://') || value.startsWith('https://') || value.startsWith('/'));
-
-  const resolveURL = (value) => {
-    if (!value || !isImageURL(value)) return '';
-    const resolved = resolveMediaUrl(value);
-    if (resolved) return resolved;
-    try {
-      const { url } = getCurrentInstance();
-      const origin = new URL(url).origin;
-      return `${origin}${value}`;
-    } catch {
-      return value;
-    }
-  };
+  const isImageURL = value => typeof value === 'string' && /^(https?:\/\/|\/|(?:api|uploads)\/)/.test(value);
+  const resolveURL = value => isImageURL(value) ? resolveMediaUrl(value) : '';
 
   const refreshFollowData = async (targetId) => {
     if (!targetId) return;
@@ -438,10 +426,8 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
               <div className="profile-avatar">
                 {avatarPreview ? (
                   <ProtectedImage src={avatarPreview} alt="Avatar preview" className="profile-avatar-image" />
-                ) : isImageURL(profile.avatar) ? (
-                  <ProtectedImage src={resolveURL(profile.avatar)} alt="Profile avatar" className="profile-avatar-image" />
                 ) : (
-                  profile.avatar
+                  <ProtectedImage avatarName={profile.username} src={isImageURL(profile.avatar) ? resolveURL(profile.avatar) : undefined} alt="Profile avatar" className="profile-avatar-image" />
                 )}
               </div>
               <div className="profile-info">
@@ -647,11 +633,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
               followersList.map((user) => (
                 <div className="list-item" key={`follower-${user.id}`}>
                   <div className="follower-avatar">
-                    {isImageURL(user.avatar_url) ? (
-                      <ProtectedImage src={resolveURL(user.avatar_url)} alt="Follower avatar" className="profile-avatar-image" />
-                    ) : (
-                      user.avatar_url || '👤'
-                    )}
+                    <ProtectedImage avatarName={user.username} src={resolveURL(user.avatar_url)} alt="Follower avatar" className="profile-avatar-image" />
                   </div>
                   <div className="follower-info">
                     <div className="follower-name">@{user.username}@{user.instance_domain || 'local'}</div>
@@ -675,11 +657,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
               followingList.map((user) => (
                 <div className="list-item" key={`following-${user.id}`}>
                   <div className="follower-avatar">
-                    {isImageURL(user.avatar_url) ? (
-                      <ProtectedImage src={resolveURL(user.avatar_url)} alt="Following avatar" className="profile-avatar-image" />
-                    ) : (
-                      user.avatar_url || '👤'
-                    )}
+                    <ProtectedImage avatarName={user.username} src={resolveURL(user.avatar_url)} alt="Following avatar" className="profile-avatar-image" />
                   </div>
                   <div className="follower-info">
                     <div className="follower-name">@{user.username}@{user.instance_domain || 'local'}</div>
@@ -713,11 +691,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
               circleMembers.map((user) => (
                 <div className="list-item" key={`circle-${user.id}`}>
                   <div className="follower-avatar">
-                    {isImageURL(user.avatar_url) ? (
-                      <ProtectedImage src={resolveURL(user.avatar_url)} alt="Circle member avatar" className="profile-avatar-image" />
-                    ) : (
-                      user.avatar_url || '👤'
-                    )}
+                    <ProtectedImage avatarName={user.username} src={resolveURL(user.avatar_url)} alt="Circle member avatar" className="profile-avatar-image" />
                   </div>
                   <div className="follower-info">
                     <div className="follower-name">@{user.username}@{user.instance_domain || 'local'}</div>

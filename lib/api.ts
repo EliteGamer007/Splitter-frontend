@@ -90,13 +90,19 @@ export function resolveMediaUrl(rawUrl?: string): string {
     return origin ? `${origin}${value}` : value;
   }
 
-  if (value.startsWith('api/')) {
+  if (value.startsWith('api/') || value.startsWith('uploads/')) {
     const current = getCurrentInstance();
     const origin = toApiOrigin(current.url);
     return origin ? `${origin}/${value}` : value;
   }
 
   return value;
+}
+
+// The server compares a raw path segment to the stored DID. Keep the DID
+// separators literal while encoding URL delimiters and path separators.
+function authorSegment(did: string) {
+  return encodeURIComponent(did).replace(/%3A/gi, ':');
 }
 
 // Alias used throughout this file in fetch calls
@@ -414,7 +420,7 @@ export const postApi = {
 
   async getUserPosts(userId: string, limit = 20, offset = 0) {
     const response = await apiFetch(
-      `${apiBase()}/posts/user/${encodeURIComponent(userId)}?limit=${limit}&offset=${offset}`,{headers:getAuthHeaders()}
+      `${apiBase()}/posts/user/${authorSegment(userId)}?limit=${limit}&offset=${offset}`,{headers:getAuthHeaders()}
     );
     return handleResponse<any[]>(response);
   },

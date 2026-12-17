@@ -91,11 +91,7 @@ export default function HashtagPage({ hashtag, onNavigate }) {
             >
               <div className="hashtag-post-header">
                 <div className="hashtag-post-avatar">
-                  {post.avatar_url ? (
-                    <ProtectedImage src={post.avatar_url} alt="" className="avatar-img" />
-                  ) : (
-                    <span className="avatar-placeholder">👤</span>
-                  )}
+                  <ProtectedImage avatarName={post.username} src={post.avatar_url} alt="" className="avatar-img" />
                 </div>
                 <div className="hashtag-post-meta">
                   <strong className="hashtag-post-username">

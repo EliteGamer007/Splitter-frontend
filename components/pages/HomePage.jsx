@@ -115,24 +115,24 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportSuccess, setReportSuccess] = useState('');
 
-  const isImageAvatar = (avatar) => typeof avatar === 'string' && (avatar.startsWith('http://') || avatar.startsWith('https://') || avatar.startsWith('/'));
+  const isImageAvatar = avatar => typeof avatar === 'string' && /^(https?:\/\/|\/?(?:api|uploads|media)\/)/.test(avatar);
 
   const getOriginForDomain = (domain) => {
-    if (domain === 'splitter-1') return 'https://splitter-m0kv.onrender.com';
-    if (domain === 'splitter-2') return 'https://splitter-2.onrender.com';
-    const { url } = getCurrentInstance();
-    return new URL(url).origin;
+    const current = getCurrentInstance();
+    if (domain === 'splitter-2' && current.domain !== domain) {
+      if (!process.env.NEXT_PUBLIC_INSTANCE_2_URL) return '';
+      return new URL(process.env.NEXT_PUBLIC_INSTANCE_2_URL).origin;
+    }
+    return new URL(current.url).origin;
   };
 
   const resolveAssetURL = (assetPath, domain) => {
-    if (!assetPath || !isImageAvatar(assetPath)) return '';
-    if (assetPath.startsWith('http://') || assetPath.startsWith('https://')) return assetPath;
-    try {
-      const origin = getOriginForDomain(domain);
-      return `${origin}${assetPath}`;
-    } catch {
-      return assetPath;
-    }
+    if (!assetPath) return '';
+    if (/^https?:\/\//.test(assetPath)) return assetPath;
+    if (!/^\/?(?:api|uploads|media)\//.test(assetPath)) return '';
+    const origin = getOriginForDomain(domain);
+    if (!origin) return '';
+    return origin + '/' + assetPath.replace(/^\//, '');
   };
 
   const dedupePosts = (list) => {
@@ -1056,11 +1056,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                                 justifyContent: 'center',
                                 fontSize: '18px'
                               }}>
-                                {isImageAvatar(user.avatar_url) ? (
-                                  <ProtectedImage src={resolveAssetURL(user.avatar_url, user.domain || user.instance_domain)} alt="User avatar" className="avatar-image-fill" />
-                                ) : (
-                                  user.avatar_url || '👤'
-                                )}
+                                <ProtectedImage avatarName={user.username} src={resolveAssetURL(user.avatar_url, user.domain || user.instance_domain)} alt="User avatar" className="avatar-image-fill" />
                               </div>
                               <div style={{ flex: 1 }}>
                                 <div style={{ color: '#fff', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -1246,11 +1242,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
             <h3 className="sidebar-title">Your Profile</h3>
             <div className="sidebar-profile">
               <div className="profile-avatar">
-                {isImageAvatar(userData.avatar) ? (
-                  <ProtectedImage src={resolveAssetURL(userData.avatar, userData.server)} alt="Your avatar" className="avatar-image-fill" />
-                ) : (
-                  userData.avatar
-                )}
+                <ProtectedImage avatarName={userData.username} src={resolveAssetURL(userData.avatar, userData.server)} alt="Your avatar" className="avatar-image-fill" />
               </div>
               <div className="profile-info">
                 <p className="profile-name">{userData.displayName}</p>
@@ -1377,11 +1369,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                         justifyContent: 'center',
                         fontSize: '14px'
                       }}>
-                        {isImageAvatar(user.avatar_url) ? (
-                          <ProtectedImage src={resolveAssetURL(user.avatar_url, user.instance_domain)} alt="" className="avatar-image-fill" />
-                        ) : (
-                          user.avatar_url || '👤'
-                        )}
+                        <ProtectedImage avatarName={user.username} src={resolveAssetURL(user.avatar_url, user.instance_domain)} alt="" className="avatar-image-fill" />
                       </div>
                       <div>
                         <div style={{ color: '#fff', fontWeight: '600', fontSize: '14px' }}>{user.display_name || user.username}</div>
@@ -1549,11 +1537,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                 <div className="post-header">
                   <div className="post-author" style={{ cursor: 'pointer' }} onClick={() => onNavigate('thread', { postId: post.id, postData: post.instanceUrl ? post : undefined })}>
                     <span className="post-avatar">
-                      {isImageAvatar(post.avatar) ? (
-                        <ProtectedImage src={resolveAssetURL(post.avatar, post.domain)} alt="Post author avatar" className="avatar-image-fill" />
-                      ) : (
-                        post.avatar
-                      )}
+                      <ProtectedImage avatarName={post.handle || post.displayName} src={resolveAssetURL(post.avatar, post.domain)} alt="Post author avatar" className="avatar-image-fill" />
                     </span>
                     <div className="post-meta">
                       <div className="post-name-line">

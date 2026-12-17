@@ -246,7 +246,7 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen bg-background text-foreground ${isAuthenticated ? 'pb-[70px] md:pb-0' : ''}`}>
+    <div className={`min-h-screen bg-background text-foreground ${isAuthenticated && !['dm','explore','landing'].includes(displayPage) ? 'pb-[70px] md:pb-0' : ''}`}>
       {!backendConnected && currentPage !== 'landing' && (
         <div style={{
           background: '#ff4444',
