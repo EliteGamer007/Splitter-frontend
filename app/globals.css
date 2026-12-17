@@ -160,3 +160,6 @@ input, textarea, select { min-width: 0; max-width: 100%; }
 .safe-html-content a { color: var(--accent-1); text-decoration: underline; }
 button:not(:disabled) { cursor:pointer; }
 :where(button,a,summary):focus-visible { outline: 2px solid var(--accent-1); outline-offset: 3px; }
+
+.safe-html-content button.post-topic { display:inline; color:var(--link,var(--accent-1)); padding:0; background:none; font:inherit; font-weight:550; }
+.safe-html-content .post-topic:hover { text-decoration:underline; }

@@ -105,6 +105,38 @@ function authorSegment(did: string) {
   return encodeURIComponent(did).replace(/%3A/gi, ':');
 }
 
+// Visitor routes intentionally omit session credentials, even for signed-in visitors.
+export async function readPublicPage(
+  { userId, postId, hashtag }: Record<string,string>,
+  offset: number, limit: number, signal: AbortSignal
+) {
+  const get = async (path: string) => {
+    const response = await apiFetch(apiBase() + path, { signal, credentials: 'omit' }, 75000);
+    if (!response.ok) throw new Error(response.status === 404 ? 'This page is unavailable.' : 'Could not load public posts.');
+    return response.json();
+  };
+  const page = 'limit=' + limit + '&offset=' + offset;
+  if (postId) {
+    const path = '/posts/' + encodeURIComponent(postId);
+    const [post, rows] = await Promise.all([offset ? null : get(path), get(path + '/replies?' + page)]);
+    if (post && post.visibility !== 'public') throw new Error('This post is private.');
+    return { post, rows: rows || [] };
+  }
+  if (userId) {
+    if (!/^did:[a-z0-9]+:[a-z0-9_.:%-]+$/i.test(userId)) throw new Error('Invalid profile address.');
+    const [profile, rows] = await Promise.all([
+      offset ? null : get('/users/did?did=' + encodeURIComponent(userId)),
+      get('/posts/user/' + authorSegment(userId) + '?' + page),
+    ]);
+    return { profile, rows: rows || [] };
+  }
+  if (hashtag) {
+    const result = await get('/hashtags/tag/' + encodeURIComponent(hashtag) + '?' + page);
+    return { rows: result.posts || [] };
+  }
+  return { rows: await get('/posts/public?' + page + '&local_only=true') || [] };
+}
+
 // Alias used throughout this file in fetch calls
 function apiBase(): string {
   return getApiBase();

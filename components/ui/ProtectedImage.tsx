@@ -6,6 +6,7 @@ import {apiFetch, getCurrentInstance, resolveMediaUrl} from '@/lib/api';
 type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> & {
   src?: string;
   avatarName?: string;
+  anonymous?: boolean;
 };
 
 export default function ProtectedImage({src, ...props}: Props) {
@@ -16,7 +17,7 @@ export default function ProtectedImage({src, ...props}: Props) {
   return <ImageSource key={image} src={image} {...props} />;
 }
 
-function ImageSource({src = '', alt = '', avatarName, onError, ...props}: Props) {
+function ImageSource({src = '', alt = '', avatarName, anonymous, onError, ...props}: Props) {
   const [blob, setBlob] = useState('');
   const [failed, setFailed] = useState(false);
   const avatar = avatarName !== undefined || /avatar/i.test(alt + ' ' + props.className);
@@ -39,8 +40,8 @@ function ImageSource({src = '', alt = '', avatarName, onError, ...props}: Props)
       setBlob('');
     }
     window.addEventListener('splitter:logout', release);
-    const token = localStorage.getItem('jwt_token');
-    apiFetch(src, {signal: controller.signal, headers: token ? {Authorization: 'Bearer ' + token} : {}})
+    const token = !anonymous && localStorage.getItem('jwt_token');
+    apiFetch(src, {signal: controller.signal, credentials: 'omit', headers: token ? {Authorization: 'Bearer ' + token} : {}})
       .then(async response => {
         if (!response.ok) throw new Error('Media unavailable');
         const data = await response.blob();
@@ -53,7 +54,7 @@ function ImageSource({src = '', alt = '', avatarName, onError, ...props}: Props)
       window.removeEventListener('splitter:logout', release);
       release();
     };
-  }, [src, privateMedia]);
+  }, [src, privateMedia, anonymous]);
 
   const missing = failed || !src || src === '👤';
   if (missing || (privateMedia && !blob)) {

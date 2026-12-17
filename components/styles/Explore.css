@@ -1,0 +1,38 @@
+.explore { display: grid; grid-template-columns: minmax(0,1fr) 29%; gap: 6%; padding-block: 36px; flex: 1; }
+.explore h1 { font-size: clamp(28px,4vw,42px); font-weight: 650; letter-spacing: -.05em; }
+.explore h2 { font-size: 18px; font-weight: 620; letter-spacing: -.03em; }
+.explore :is(a,button:not(.public-action)) { color: var(--link); }
+.explore :is(a,button):hover { text-decoration: underline; }
+.explore-heading { padding-bottom: 22px; }
+.explore-heading p, .explore :is(small,time), .explore-state, .explore-aside p { color: var(--quiet); font-size: 14px; }
+.explore-heading a, .public-post :is(header,header a,header > span,footer,footer > span,footer a), .explore-profile, .explore-aside form {
+  display: flex; gap: 8px; align-items: center;
+}
+.explore :is(article,section,h1,a) { overflow-wrap: anywhere; }
+.explore-profile, .public-post { padding: 22px 0; border-top: 1px solid var(--rule); }
+.explore .public-avatar { width: 38px; height: 38px; object-fit: cover; border-radius: 50%; }
+.explore-profile .public-avatar { width: 64px; height: 64px; }
+.explore-profile { gap: 16px; }
+.public-post header a { color: var(--ink); font-size: 16px; }
+.public-post time { margin-left: auto; flex: none; font-size: 13px; }
+.public-post .safe-html-content { margin: 12px 0; font-size: 17px; }
+.public-post .public-media { max-height: 420px; object-fit: contain; border-radius: 12px; }
+.public-post footer { gap: 20px; margin-top: 18px; font-size: 13px; color: var(--quiet); }
+.public-post footer a { margin-left: auto; }
+.public-post.nested { margin-left: 30px; }
+.explore-replies { padding: 18px 0; }
+.explore .explore-more { display: flex; margin: 16px auto; }
+.explore-state { padding: 24px 0; display: grid; gap: 12px; justify-items: center; }
+.explore-aside { align-self: start; position: sticky; top: 22px; }
+.explore-aside form { background: var(--paper); border-radius: 12px; padding: 6px 12px; border: 1px solid var(--rule); }
+.explore-aside form input { flex: 1; padding: 6px; }
+.explore-aside form button { padding: 7px; }
+.explore-aside section { margin-top: 26px; }
+.explore-aside p { margin: 8px 0; }
+.explore-tags { display: flex; gap: 8px 14px; margin-top: 12px; flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .explore { display: flex; flex-direction: column; gap: 20px; padding-block: 20px; }
+  .explore-aside { order: -1; width: 100%; position: static; }
+  .explore-aside section { display: none; }
+  .public-post header { flex-wrap: wrap; }
+}

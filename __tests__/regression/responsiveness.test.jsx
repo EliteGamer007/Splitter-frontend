@@ -58,21 +58,6 @@ jest.mock('framer-motion', () => ({
     AnimatePresence: ({ children }) => <>{children}</>
 }));
 
-// Mock lucide-react
-jest.mock('lucide-react', () => ({
-    ArrowRight: () => <span data-testid="icon" />,
-    Shield: () => <span data-testid="icon" />,
-    Globe: () => <span data-testid="icon" />,
-    Server: () => <span data-testid="icon" />,
-    Code: () => <span data-testid="icon" />,
-    Layers: () => <span data-testid="icon" />,
-    Zap: () => <span data-testid="icon" />,
-    CheckCircle2: () => <span data-testid="icon" />,
-    Eye: () => <span data-testid="icon" />,
-    EyeOff: () => <span data-testid="icon" />,
-    Mail: () => <span data-testid="icon" />,
-    Lock: () => <span data-testid="icon" />,
-}));
 
 // Mock WalkthroughTooltip
 jest.mock('@/components/ui/WalkthroughTooltip', () => ({ children }) => <>{children}</>);
