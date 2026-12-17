@@ -156,3 +156,36 @@ test('the signed-in feed keeps the original wordmark and account photo',async ({
   }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('visitors can try a reply and change sample feeds without contacting a server',async ({page})=>{
+  const calls:string[]=[];
+  await page.route('**/api/v1/**',route=>{calls.push(route.request().url());return route.abort();});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  await page.getByRole('button',{name:'Send post'}).click();
+  const message = 'I can meet you at six!';
+  const reply = page.getByRole('textbox',{name:/sample reply/i});
+  await reply.fill(message);
+  await reply.press('Enter');
+  await expect(page.getByRole('button',{name:'Deliver again'})).toBeFocused();
+  await page.getByRole('button',{name:'Deliver again'}).click();
+  await expect(page.getByText(message)).toHaveCount(1);
+  await page.getByRole('button',{name:'Previous step'}).click();
+  await page.getByRole('button',{name:'Previous step'}).click();
+  await expect(reply).toHaveValue(message);
+  await page.getByRole('button',{name:/Step 4 of 4/}).click();
+  await page.getByRole('button',{name:'Replay',exact:true}).click();
+  await page.getByRole('button',{name:'Send post'}).click();
+  await expect(reply).toHaveValue('');
+  await page.getByRole('link',{name:'How it works'}).click();
+  await expect(page.getByRole('region',{name:'How Splitter works'})).toBeInViewport();
+  await expect(page.locator('.story-features article')).toHaveCount(6);
+  const feeds = page.getByRole('group',{name:'Sample feeds'});
+  await feeds.getByRole('button',{name:'Local'}).click();
+  await expect(page.getByText(/bike repair stand/)).toBeVisible();
+  await feeds.getByRole('button',{name:'Federated'}).click();
+  await expect(page.getByText(/quieter route/)).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Join Splitter'})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect(calls).toEqual([]);
+});
