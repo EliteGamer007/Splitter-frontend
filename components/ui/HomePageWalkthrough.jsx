@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X, ArrowRight, ArrowLeft, RotateCcw } from 'lucide-react';
+import { X, ArrowRight, ArrowLeft, CircleHelp } from 'lucide-react';
 
 const WALKTHROUGH_STEPS = [
   {
@@ -109,15 +109,11 @@ export default function HomePageWalkthrough() {
   const [hasCompletedBefore, setHasCompletedBefore] = useState(false);
 
   useEffect(() => {
-    const completed = localStorage.getItem('homepage-walkthrough-completed');
     const shouldReplay = localStorage.getItem('homepage-walkthrough-replay');
     
     if (shouldReplay === 'true') {
       setIsVisible(true);
       localStorage.removeItem('homepage-walkthrough-replay');
-    } else if (!completed) {
-      const timer = setTimeout(() => setIsVisible(true), 1000);
-      return () => clearTimeout(timer);
     } else {
       setHasCompletedBefore(true);
     }
@@ -172,6 +168,7 @@ export default function HomePageWalkthrough() {
     document.querySelectorAll('.walkthrough-highlight').forEach(el => {
       el.classList.remove('walkthrough-highlight');
     });
+    setHasCompletedBefore(true);
     setIsVisible(false);
   };
 
@@ -180,6 +177,7 @@ export default function HomePageWalkthrough() {
     document.querySelectorAll('.walkthrough-highlight').forEach(el => {
       el.classList.remove('walkthrough-highlight');
     });
+    setHasCompletedBefore(true);
     setIsVisible(false);
   };
 
@@ -191,33 +189,11 @@ export default function HomePageWalkthrough() {
             setCurrentStep(0);
             setIsVisible(true);
           }}
-          style={{
-            position: 'fixed',
-            bottom: '24px',
-            right: '24px',
-            background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.95), rgba(236, 72, 153, 0.95))',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
-            borderRadius: '50%',
-            width: '56px',
-            height: '56px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3)',
-            zIndex: 999,
-            transition: 'all 0.2s ease'
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'scale(1.1)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'scale(1)';
-          }}
+          aria-label="Replay walkthrough"
           className="walkthrough-replay"
           title="Replay walkthrough"
         >
-          <RotateCcw size={24} color="#fff" />
+          <CircleHelp size={18} color="var(--text-primary)" />
         </button>
       );
     }

@@ -2,47 +2,21 @@
 import ProtectedImage from '@/components/ui/ProtectedImage';
 
 
-import React, { useEffect, useState } from 'react';
+import { Sun, Moon } from 'lucide-react';
+import '../styles/Account.css';
+import React, { useState } from 'react';
 import { useTheme } from '@/components/ui/theme-provider';
 import '../styles/SignupPage.css';
 import { authApi, setApiBase, getCurrentInstance } from '@/lib/api';
 import { generateKeyPair, storeKeyPair, exportRecoveryFile } from '@/lib/crypto';
-import WalkthroughTooltip from '@/components/ui/WalkthroughTooltip';
+
 import LockIcon from '@/components/ui/LockIcon';
 
-// Real Splitter server instances
-const SERVERS = [
-  {
-    id: 1,
-    name: 'splitter-1',
-    category: 'Primary Instance',
-    users: null,
-    federation: 'Configurable',
-    moderation: 'Moderate',
-    reputation: 'configured',
-    description: 'Primary Splitter instance — your main server',
-    region: 'Cloud',
-    location: 'splitter-m0kv.onrender.com',
-    uptime: 'Not measured',
-    ping: 'On demand'
-  },
-  {
-    id: 2,
-    name: 'splitter-2',
-    category: 'Federation Instance',
-    users: null,
-    federation: 'Configurable',
-    moderation: 'Moderate',
-    reputation: 'configured',
-    description: 'Second Splitter instance for federation — separate database',
-    region: 'Cloud',
-    location: 'splitter-2.onrender.com',
-    uptime: 'Not measured',
-    ping: 'On demand'
-  }
-].filter(server => server.name !== 'splitter-2' || !!process.env.NEXT_PUBLIC_INSTANCE_2_URL?.trim());
+import { servers as SERVERS } from '@/lib/servers';
 
-const REGIONS = ['All', 'Cloud'];
+function SignupHelp({title,message}) {
+  return <details className="account-help"><summary>{title}</summary><p>{message}</p></details>;
+}
 
 export default function SignupPage({ onNavigate, updateUserData, setIsAuthenticated }) {
   const { theme, toggleTheme } = useTheme();
@@ -62,19 +36,12 @@ export default function SignupPage({ onNavigate, updateUserData, setIsAuthentica
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [passwordStrength, setPasswordStrength] = useState(0);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedRegion, setSelectedRegion] = useState('All');
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState('');
-  const [servers, setServers] = useState(() => {const instance = getCurrentInstance(); return SERVERS.some(s => s.name === instance.domain) ? SERVERS : [...SERVERS,{...SERVERS[0],id:3,name:instance.domain,location:new URL(instance.url).host,description:'Your configured peer'}];});
-  const [isRefreshingServers, setIsRefreshingServers] = useState(false);
-
-  const filteredServers = servers.filter(server => {
-    const matchesSearch = server.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      server.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      server.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesRegion = selectedRegion === 'All' || server.region === selectedRegion;
-    return matchesSearch && matchesRegion;
+  const [servers] = useState(() => {
+    const instance = getCurrentInstance();
+    if (!instance.domain || SERVERS.some(server => server.name === instance.domain)) return SERVERS;
+    return [...SERVERS,{name:instance.domain,location:new URL(instance.url).host,category:'Custom server'}];
   });
 
   const handleInputChange = (e) => {
@@ -180,7 +147,7 @@ export default function SignupPage({ onNavigate, updateUserData, setIsAuthentica
         const newKeyPair = await generateKeyPair();
         setKeyPair(newKeyPair);
 
-        console.log('✅ Auto-generated encryption keys for E2E messaging');
+        console.log('Auto-generated encryption keys for E2E messaging');
       } catch (err) {
         console.error('Failed to auto-generate keys:', err);
         setError('Failed to generate encryption keys. Please try again.');
@@ -192,11 +159,13 @@ export default function SignupPage({ onNavigate, updateUserData, setIsAuthentica
     }
 
     setStep(step + 1);
+    window.scrollTo(0,0);
   };
 
   const prevStep = () => {
     setError(null);
     setStep(step - 1);
+    window.scrollTo(0,0);
   };
 
   const submitSignup = async () => {
@@ -269,24 +238,13 @@ export default function SignupPage({ onNavigate, updateUserData, setIsAuthentica
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
             <button
               className="signup-back-btn"
-              onClick={() => onNavigate('landing')}
+              onClick={step > 1 && step < 5 ? prevStep : () => onNavigate('landing')}
             >
               ← Back
             </button>
             <button
-              onClick={toggleTheme}
-              title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              style={{
-                padding: '8px 12px',
-                background: isDarkMode ? 'rgba(0, 217, 255, 0.1)' : 'rgba(100, 100, 100, 0.1)',
-                border: `1px solid ${isDarkMode ? '#00d9ff' : '#666'}`,
-                color: isDarkMode ? '#00d9ff' : '#333',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600'
-              }}
-            >
-              {isDarkMode ? '🌙' : '☀️'}
+              onClick={toggleTheme} title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"} aria-label="Toggle color theme" className="account-theme">
+              {isDarkMode ? <Sun size={18}/> : <Moon size={18}/>}
             </button>
           </div>
           <h1 className="signup-title">Create Your Identity</h1>
@@ -302,7 +260,7 @@ export default function SignupPage({ onNavigate, updateUserData, setIsAuthentica
             borderRadius: '8px',
             marginBottom: '16px'
           }}>
-            ⚠️ {error}
+            {error}
           </div>
         )}
 
@@ -314,231 +272,26 @@ export default function SignupPage({ onNavigate, updateUserData, setIsAuthentica
               style={{ width: `${(step / 4) * 100}%` }}
             />
           </div>
-          <div className="progress-steps">
-            <div className={`step ${step >= 1 ? 'active' : ''}`}>1</div>
-            <div className={`step ${step >= 2 ? 'active' : ''}`}>2</div>
-            <div className={`step ${step >= 3 ? 'active' : ''}`}>3</div>
-            <div className={`step ${step >= 4 ? 'active' : ''}`}>4</div>
-          </div>
+          <p className="account-progress">{step <= 4 ? 'Step ' + step + ' of 4' : 'Complete'}</p>
         </div>
 
         {/* Step 1: Select Server */}
         {step === 1 && (
           <>
-            {/* Walkthrough for Instance Selection */}
-            <WalkthroughTooltip
-              storageKey="signup-instance-walkthrough-v1"
-              title="Choosing Your Server"
-              message={`Servers (or instances) are like neighborhoods in Splitter. Each has its own vibe and moderation style, but you can still follow and chat with anyone on any server.
-
-Pick based on:
-• Location (lower ping = faster)
-• Community type (tech, creative, academic)
-• Moderation policy that matches your values
-
-Don't worry - you can always move later.`}
-              position="right"
-            />
-
             <div className="signup-form">
-              <h2 className="step-title">Select Your Server 🧭</h2>
-              <p style={{ color: isDarkMode ? '#888' : '#555', marginBottom: '16px', fontSize: '14px' }}>
-                Choose a Splitter server aligned with your interests and region
-              </p>
-              <p style={{ color: isDarkMode ? '#777' : '#666', marginBottom: '14px', fontSize: '12px' }}>
-                {isRefreshingServers ? 'Syncing live instance user counts…' : 'Instances connect only when selected; peers may be offline'}
-              </p>
-
-              {/* Search & Filter */}
-              <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
-                <div style={{ flex: 1, minWidth: '200px', position: 'relative' }}>
-                  <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: isDarkMode ? '#666' : '#999' }}>🔍</span>
-                  <input
-                    type="text"
-                    placeholder="Search servers..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '12px 12px 12px 40px',
-                      background: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)',
-                      border: isDarkMode ? '1px solid #333' : '1px solid #ddd',
-                      borderRadius: '8px',
-                      color: isDarkMode ? '#fff' : '#333',
-                      fontSize: '14px'
-                    }}
-                  />
-                </div>
-                <select
-                  value={selectedRegion}
-                  onChange={(e) => setSelectedRegion(e.target.value)}
-                  style={{
-                    padding: '12px 16px',
-                    background: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)',
-                    border: isDarkMode ? '1px solid #333' : '1px solid #ddd',
-                    borderRadius: '8px',
-                    color: isDarkMode ? '#fff' : '#333',
-                    fontSize: '14px',
-                    minWidth: '150px'
-                  }}
-                >
-                  {REGIONS.map(region => (
-                    <option key={region} value={region} style={{ background: isDarkMode ? '#1a1a2e' : '#fff', color: isDarkMode ? '#fff' : '#333' }}>{region}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Server Cards Grid */}
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                gap: '16px',
-                maxHeight: '400px',
-                overflowY: 'auto',
-                padding: '4px'
-              }}>
-                {filteredServers.map(server => (
-                  <div
-                    key={server.id}
-                    onClick={() => { setFormData({ ...formData, server: server.name }); setApiBase(server.name); }}
-                    style={{
-                      background: formData.server === server.name
-                        ? 'linear-gradient(135deg, rgba(0, 217, 255, 0.2), rgba(0, 255, 136, 0.1))'
-                        : isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
-                      border: formData.server === server.name
-                        ? '2px solid #00d9ff'
-                        : isDarkMode ? '1px solid #333' : '1px solid #ddd',
-                      borderRadius: '12px',
-                      padding: '16px',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      position: 'relative'
-                    }}
-                  >
-                    {/* Selected indicator */}
-                    {formData.server === server.name && (
-                      <div style={{
-                        position: 'absolute',
-                        top: '12px',
-                        right: '12px',
-                        width: '24px',
-                        height: '24px',
-                        background: 'linear-gradient(135deg, #00d9ff, #00ff88)',
-                        borderRadius: '50%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '14px'
-                      }}>✓</div>
-                    )}
-
-                    {/* Server Header */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                      <span style={{ fontSize: '20px' }}>
-                        {server.reputation === 'trusted' ? '🟢' : server.reputation === 'dev' ? '🔧' : '🟡'}
-                      </span>
-                      <h3 style={{ margin: 0, color: isDarkMode ? '#fff' : '#000', fontSize: '16px', fontWeight: '600' }}>
-                        {server.name}
-                      </h3>
-                    </div>
-
-                    {/* Location */}
-                    <div style={{ color: '#00d9ff', fontSize: '13px', marginBottom: '8px' }}>
-                      {server.location}
-                    </div>
-
-                    {/* Category Badge */}
-                    <div style={{
-                      display: 'inline-block',
-                      padding: '4px 8px',
-                      background: 'rgba(0, 217, 255, 0.1)',
-                      border: '1px solid rgba(0, 217, 255, 0.3)',
-                      borderRadius: '4px',
-                      fontSize: '11px',
-                      color: '#00d9ff',
-                      marginBottom: '8px'
-                    }}>
-                      {server.category}
-                    </div>
-
-                    {/* Description */}
-                    <p style={{ color: isDarkMode ? '#888' : '#555', fontSize: '12px', margin: '8px 0', lineHeight: '1.4' }}>
-                      {server.description}
-                    </p>
-
-                    {/* Stats */}
-                    <div style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(3, 1fr)',
-                      gap: '8px',
-                      marginTop: '12px',
-                      paddingTop: '12px',
-                      borderTop: isDarkMode ? '1px solid #333' : '1px solid #e0e0e0'
-                    }}>
-                      <div style={{ textAlign: 'center' }}>
-                        <div style={{ color: isDarkMode ? '#666' : '#999', fontSize: '10px', textTransform: 'uppercase' }}>Users</div>
-                        <div style={{ color: isDarkMode ? '#fff' : '#000', fontSize: '14px', fontWeight: '600' }}>
-                          {server.users == null ? 'Not queried' : server.users.toLocaleString()}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: 'center' }}>
-                        <div style={{ color: isDarkMode ? '#666' : '#999', fontSize: '10px', textTransform: 'uppercase' }}>Uptime</div>
-                        <div style={{ color: '#00ff88', fontSize: '14px', fontWeight: '600' }}>
-                          {server.uptime}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: 'center' }}>
-                        <div style={{ color: isDarkMode ? '#666' : '#999', fontSize: '10px', textTransform: 'uppercase' }}>Ping</div>
-                        <div style={{ color: '#00d9ff', fontSize: '14px', fontWeight: '600' }}>
-                          {server.ping}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Moderation Badge */}
-                    <div style={{
-                      marginTop: '12px',
-                      padding: '6px 10px',
-                      background: server.moderation === 'Strict' ? 'rgba(255, 68, 68, 0.1)' :
-                        server.moderation === 'Moderate' ? 'rgba(255, 170, 0, 0.1)' :
-                          'rgba(0, 255, 136, 0.1)',
-                      border: `1px solid ${server.moderation === 'Strict' ? 'rgba(255, 68, 68, 0.3)' :
-                        server.moderation === 'Moderate' ? 'rgba(255, 170, 0, 0.3)' :
-                          'rgba(0, 255, 136, 0.3)'}`,
-                      borderRadius: '6px',
-                      fontSize: '11px',
-                      color: server.moderation === 'Strict' ? '#ff4444' :
-                        server.moderation === 'Moderate' ? '#ffaa00' : '#00ff88',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px'
-                    }}>
-                      <span>{server.moderation === 'Strict' ? '🛡️' : server.moderation === 'Moderate' ? '⚖️' : '🌿'}</span>
-                      {server.moderation} Moderation • {server.federation} Network
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {filteredServers.length === 0 && (
-                <div style={{ textAlign: 'center', padding: '40px', color: isDarkMode ? '#666' : '#999' }}>
-                  <p>No servers found matching your criteria</p>
-                </div>
-              )}
-
-              <div className="form-buttons" style={{ marginTop: '20px' }}>
-                <button
-                  className={`btn-primary ${!formData.server ? 'disabled' : ''}`}
-                  onClick={nextStep}
-                  disabled={!formData.server}
-                  style={{
-                    background: formData.server ? 'linear-gradient(135deg, #00d9ff, #00ff88)' : '#333',
-                    color: formData.server ? '#000' : '#666'
-                  }}
-                >
-                  Continue with {formData.server || 'selected server'} →
-                </button>
-              </div>
+              <h2 className="step-title">Select Your Server</h2>
+              <p>Your account lives here. You can follow people on other connected servers.</p>
+              {servers.map(server => (
+                <label className="server-choice" key={server.name}>
+                  <input type="radio" name="server" value={server.name} checked={formData.server === server.name}
+                    onChange={handleServerChange}/>
+                  <span><strong>{server.name}</strong><small>{server.category} · {server.location}</small></span>
+                </label>
+              ))}
+              <button className="btn-primary full-width" disabled={!formData.server} onClick={nextStep}>
+                Continue with {formData.server || 'selected server'} →
+              </button>
+              <button className="account-link" onClick={()=>onNavigate('instances')}>Use a custom server</button>
             </div>
           </>
         )}
@@ -547,7 +300,7 @@ Don't worry - you can always move later.`}
         {step === 2 && (
           <>
             {/* Walkthrough for Password */}
-            <WalkthroughTooltip
+            <SignupHelp
               storageKey="signup-password-walkthrough-v1"
               title="Secure Your Account"
               message={`Your password is the primary way to access your account. Choose a strong password that:
@@ -557,12 +310,12 @@ Don't worry - you can always move later.`}
 • Includes numbers and special characters
 • Is unique to this account
 
-Your password is encrypted and stored securely. We never see or store your plain text password.`}
+Use a password manager to keep a copy of your password.`}
               position="right"
             />
 
             <div className="signup-form">
-              <h2 className="step-title">Account Credentials 🔑</h2>
+              <h2 className="step-title">Account Credentials</h2>
 
               <div className="form-group">
                 <label htmlFor="username">Username:</label>
@@ -670,7 +423,7 @@ Your password is encrypted and stored securely. We never see or store your plain
         {step === 3 && (
           <>
             {/* Walkthrough for DID */}
-            <WalkthroughTooltip
+            <SignupHelp
               storageKey="signup-did-walkthrough-v1"
               title="Decentralized Identity"
               message={`A DID (Decentralized Identity) is a cryptographic key pair that provides advanced security benefits:
@@ -694,7 +447,7 @@ This is optional - you can always add it later. If you generate it now, download
               <h2 className="step-title">Decentralized Identity</h2>
               <div className="security-banner" style={{
                 background: 'rgba(0, 217, 255, 0.1)',
-                border: '1px solid #00d9ff',
+                border: '1px solid var(--accent-1)',
                 borderRadius: '8px',
                 padding: '12px',
                 marginBottom: '16px'
@@ -718,7 +471,7 @@ This is optional - you can always add it later. If you generate it now, download
                     style={{
                       width: '100%',
                       padding: '14px',
-                      background: 'linear-gradient(135deg, #00d9ff, #00ff88)',
+                      background: 'var(--accent-1)',
                       border: 'none',
                       borderRadius: '8px',
                       color: '#000',
@@ -727,7 +480,7 @@ This is optional - you can always add it later. If you generate it now, download
                       marginBottom: '12px'
                     }}
                   >
-                    {isLoading ? 'Generating...' : '🔑 Generate Decentralized Identity'}
+                    {isLoading ? 'Generating...' : 'Generate Decentralized Identity'}
                   </button>
                   <button
                     className="btn-secondary"
@@ -740,10 +493,10 @@ This is optional - you can always add it later. If you generate it now, download
               ) : (
                 <div className="did-display">
                   <div className="did-section" style={{ marginBottom: '16px' }}>
-                    <label style={{ color: '#00d9ff', fontWeight: '600' }}>✅ Your DID (Public):</label>
+                    <label style={{ color: 'var(--accent-1)', fontWeight: '600' }}>Your DID (Public):</label>
                     <div className="did-box" style={{
                       background: 'rgba(0, 255, 136, 0.1)',
-                      border: '1px solid #00ff88',
+                      border: '1px solid var(--accent-1)',
                       borderRadius: '8px',
                       padding: '12px',
                       marginTop: '8px',
@@ -757,15 +510,15 @@ This is optional - you can always add it later. If you generate it now, download
                         onClick={() => navigator.clipboard.writeText(keyPair.did)}
                         style={{
                           background: 'none',
-                          border: '1px solid #00ff88',
-                          color: '#00ff88',
+                          border: '1px solid var(--accent-1)',
+                          color: 'var(--accent-1)',
                           padding: '4px 8px',
                           borderRadius: '4px',
                           cursor: 'pointer',
                           marginLeft: '8px'
                         }}
                       >
-                        📋 Copy
+                        Copy
                       </button>
                     </div>
                   </div>
@@ -816,7 +569,7 @@ This is optional - you can always add it later. If you generate it now, download
                       marginBottom: '16px'
                     }}
                   >
-                    💾 Download Recovery File
+                    Download Recovery File
                   </button>
                 </div>
               )}
@@ -901,12 +654,12 @@ This is optional - you can always add it later. If you generate it now, download
 
             <div className="account-summary" style={{
               background: 'rgba(0, 217, 255, 0.1)',
-              border: '1px solid #00d9ff',
+              border: '1px solid var(--accent-1)',
               borderRadius: '8px',
               padding: '16px',
               marginBottom: '16px'
             }}>
-              <h4 style={{ margin: '0 0 12px 0', color: '#00d9ff' }}>Account Summary</h4>
+              <h4 style={{ margin: '0 0 12px 0', color: 'var(--accent-1)' }}>Account Summary</h4>
               <p style={{ margin: '4px 0', fontSize: '14px' }}>
                 <strong>Server:</strong> {formData.server}
               </p>
@@ -917,7 +670,7 @@ This is optional - you can always add it later. If you generate it now, download
                 <strong>Email:</strong> {formData.email}
               </p>
               <p style={{ margin: '4px 0', fontSize: '14px' }}>
-                <strong>DID:</strong> {keyPair ? '✅ Generated' : '⏭️ Auto-generated on server'}
+                <strong>DID:</strong> {keyPair ? 'Generated' : 'Auto-generated on server'}
               </p>
               <p style={{ margin: '4px 0', fontSize: '14px' }}>
                 <strong>Auth:</strong> Password {keyPair ? '+ DID Challenge' : 'only'}
@@ -925,21 +678,7 @@ This is optional - you can always add it later. If you generate it now, download
             </div>
 
             <div className="form-group">
-              <label>Default Post Visibility:</label>
-              <div className="visibility-options" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>
-                <label className="radio-option" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <input type="radio" name="visibility" defaultChecked />
-                  <span>Public 🌐</span>
-                </label>
-                <label className="radio-option" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <input type="radio" name="visibility" />
-                  <span>Followers Only 👥</span>
-                </label>
-                <label className="radio-option disabled" style={{ display: 'flex', alignItems: 'center', gap: '8px', opacity: 0.5 }}>
-                  <input type="radio" name="visibility" disabled />
-                  <span>Custom Circle 🟡 (Coming Soon)</span>
-                </label>
-              </div>
+              <p>You can choose who sees each post before you publish it.</p>
             </div>
 
             <div className="form-buttons">
@@ -968,14 +707,14 @@ This is optional - you can always add it later. If you generate it now, download
                 width: '80px',
                 height: '80px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #00d9ff, #00ff88)',
+                background: 'var(--accent-1)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 margin: '0 auto 20px',
                 fontSize: '40px'
               }}>✓</div>
-              <h3 style={{ color: '#00d9ff', marginBottom: '8px' }}>Account Created!</h3>
+              <h3 style={{ color: 'var(--accent-1)', marginBottom: '8px' }}>Account Created!</h3>
               <p style={{ color: isDarkMode ? '#888' : '#555' }}>Welcome to Splitter, @{formData.username}</p>
               <p style={{ color: isDarkMode ? '#666' : '#999', marginTop: '8px', fontSize: '14px' }}>
                 Server: {formData.server}
@@ -994,7 +733,7 @@ This is optional - you can always add it later. If you generate it now, download
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#00d9ff',
+                color: 'var(--accent-1)',
                 cursor: 'pointer',
                 textDecoration: 'underline'
               }}

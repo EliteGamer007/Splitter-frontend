@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { House, Search, Mail, UserRound, PenLine } from 'lucide-react';
 
 const items = [
@@ -6,8 +7,18 @@ const items = [
 ];
 
 export default function AppBottomNav({ currentPage, onNavigate, hasUnread = false }) {
+  const [composerVisible, setComposerVisible] = useState(true);
+  useEffect(() => {
+    const composer = document.querySelector('.composer-textarea');
+    if (currentPage !== 'home' || !composer || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(([entry]) => setComposerVisible(entry.isIntersecting));
+    observer.observe(composer);
+    return () => observer.disconnect();
+  }, [currentPage]);
+
   if (['landing', 'login', 'signup', 'instances','explore'].includes(currentPage)) return null;
   if (currentPage === 'home') {
+    if (composerVisible) return null;
     return <div className="app-compose-button md:hidden fixed right-4 z-50" style={{bottom:'calc(80px + env(safe-area-inset-bottom))'}}>
       <button aria-label="Compose post" className="rounded-full shadow-md flex items-center justify-center w-12 h-12"
         style={{background:'var(--accent-1)',color:'var(--btn-text)'}}
