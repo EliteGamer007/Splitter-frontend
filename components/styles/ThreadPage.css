@@ -594,3 +594,18 @@
     gap: 8px;
   }
 }
+/* Keep the origin visible even when local and remote handles match. */
+.thread-server {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 9px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  font: 600 11px/1.4 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.reply-header { flex-wrap: wrap; }
+.reply-author-name, .reply-body, .root-post-name { overflow-wrap: anywhere; }
