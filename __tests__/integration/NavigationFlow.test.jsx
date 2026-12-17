@@ -32,17 +32,6 @@ jest.mock('framer-motion', () => ({
     AnimatePresence: ({ children }) => <>{children}</>
 }));
 
-// Mocking lucide-react
-jest.mock('lucide-react', () => ({
-    ArrowRight: () => <span data-testid="icon" />,
-    Shield: () => <span data-testid="icon" />,
-    Globe: () => <span data-testid="icon" />,
-    Server: () => <span data-testid="icon" />,
-    Code: () => <span data-testid="icon" />,
-    Layers: () => <span data-testid="icon" />,
-    Zap: () => <span data-testid="icon" />,
-    CheckCircle2: () => <span data-testid="icon" />,
-}));
 
 jest.mock('@/lib/api', () => ({
     resolveMediaUrl: jest.fn(url => url || ''),

@@ -137,8 +137,6 @@ export default function StoriesBar({ currentUser }) {
     // Check if current user has a story
     const currentUserHasStory = storyUsers.length > 0 && storyUsers[0]?.author_did === currentUser?.did;
 
-    const isImageAvatar = (avatar) =>
-        typeof avatar === 'string' && (avatar.startsWith('http://') || avatar.startsWith('https://') || avatar.startsWith('/'));
 
     if (isLoading) {
         return (
@@ -181,15 +179,7 @@ export default function StoriesBar({ currentUser }) {
                     <div className="story-item" onClick={handleAddStory} style={{ cursor: 'pointer' }}>
                         <div className="story-ring story-add">
                             <div className="story-avatar-inner">
-                                {isImageAvatar(currentUser?.avatar) ? (
-                                    <ProtectedImage
-                                        src={resolveMediaUrl(currentUser.avatar)}
-                                        alt="Your avatar"
-                                        className="story-avatar-img"
-                                    />
-                                ) : (
-                                    <span className="story-avatar-emoji">{currentUser?.avatar || '👤'}</span>
-                                )}
+                                <ProtectedImage avatarName={currentUser?.username} src={resolveMediaUrl(currentUser?.avatar)} alt="Your avatar" className="story-avatar-img"/>
                                 <div className="story-add-badge">
                                     {isUploading ? (
                                         <span style={{ fontSize: '10px' }}>⏳</span>
@@ -216,15 +206,7 @@ export default function StoriesBar({ currentUser }) {
                             >
                                 <div className={`story-ring ${isOwnStory ? 'story-ring-own' : 'story-ring-active'}`}>
                                     <div className="story-avatar-inner">
-                                        {isImageAvatar(user.avatar_url) ? (
-                                            <ProtectedImage
-                                                src={resolveMediaUrl(user.avatar_url)}
-                                                alt={user.username}
-                                                className="story-avatar-img"
-                                            />
-                                        ) : (
-                                            <span className="story-avatar-emoji">{user.avatar_url || '👤'}</span>
-                                        )}
+                                        <ProtectedImage avatarName={user.username} src={resolveMediaUrl(user.avatar_url)} alt={user.username} className="story-avatar-img"/>
                                     </div>
                                 </div>
                                 <span className="story-username">
@@ -277,15 +259,7 @@ export default function StoriesBar({ currentUser }) {
                         <div className="story-viewer-header">
                             <div className="story-viewer-user-info">
                                 <div className="story-viewer-avatar">
-                                    {isImageAvatar(storyUsers[viewerUserIdx].avatar_url) ? (
-                                        <ProtectedImage
-                                            src={resolveMediaUrl(storyUsers[viewerUserIdx].avatar_url)}
-                                            alt=""
-                                            style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
-                                        />
-                                    ) : (
-                                        <span>{storyUsers[viewerUserIdx].avatar_url || '👤'}</span>
-                                    )}
+                                    <ProtectedImage avatarName={storyUsers[viewerUserIdx].username} src={resolveMediaUrl(storyUsers[viewerUserIdx].avatar_url)} alt="Story author avatar" className="story-avatar-img"/>
                                 </div>
                                 <span className="story-viewer-username">
                                     {storyUsers[viewerUserIdx].display_name || storyUsers[viewerUserIdx].username}

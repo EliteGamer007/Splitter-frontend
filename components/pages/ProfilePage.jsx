@@ -1,4 +1,5 @@
 'use client';
+import { Sun, Moon } from 'lucide-react';
 import PageMore from '@/components/ui/PageMore';
 import ProtectedImage from '@/components/ui/ProtectedImage';
 
@@ -38,22 +39,11 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
   const [isInMyCircle, setIsInMyCircle] = useState(false);
   const [isCircleLoading, setIsCircleLoading] = useState(false);
   const hasExternalProfile = !!viewingRemoteUser;
-  const profileTargetId = viewingUserId || viewingRemoteUser?.id || null;
+  const target = viewingUserId || viewingRemoteUser?.id;
+  const profileTargetId = target && target !== userData.id ? target : null;
 
-  const isImageURL = (value) => typeof value === 'string' && (value.startsWith('http://') || value.startsWith('https://') || value.startsWith('/'));
-
-  const resolveURL = (value) => {
-    if (!value || !isImageURL(value)) return '';
-    const resolved = resolveMediaUrl(value);
-    if (resolved) return resolved;
-    try {
-      const { url } = getCurrentInstance();
-      const origin = new URL(url).origin;
-      return `${origin}${value}`;
-    } catch {
-      return value;
-    }
-  };
+  const isImageURL = value => typeof value === 'string' && /^(https?:\/\/|\/|(?:api|uploads)\/)/.test(value);
+  const resolveURL = value => isImageURL(value) ? resolveMediaUrl(value) : '';
 
   const refreshFollowData = async (targetId) => {
     if (!targetId) return;
@@ -101,7 +91,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
             server: profile.instance_domain || 'splitter-1',
             displayName: profile.display_name || profile.username,
             avatar: profile.avatar_url || '👤',
-            bio: profile.bio || 'No bio yet',
+            bio: profile.bio || '',
             email: profile.email,
             did: profile.did,
           });
@@ -354,7 +344,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
     displayName: displayData?.displayName || displayData?.display_name || displayData?.username || 'Unknown User',
     did: displayData?.did || 'did:key:...',
     avatar: displayData?.avatar || '👤',
-    bio: displayData?.bio || 'No bio yet',
+    bio: displayData?.bio || '',
     email: displayData?.email,
     isLocal: !displayData?.isRemote,
     followers: stats.followers,
@@ -415,14 +405,14 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
           <button className="nav-badge" onClick={() => onNavigate('home',{tab:'federated'})}>Federated</button>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: '10px' }}>
-          <button onClick={toggleTheme} className="nav-button theme-toggle" style={{ padding: '8px 12px', background: 'rgba(0,217,255,0.1)', border: '1px solid #00d9ff', color: '#00d9ff', borderRadius: '6px', cursor: 'pointer' }}>
-            {isDarkMode ? '🌙' : '☀️'}
+          <button aria-label="Toggle color theme" onClick={toggleTheme} className="nav-button theme-toggle" style={{ padding: '8px 12px', background: 'rgba(0,217,255,0.1)', border: '1px solid #00d9ff', color: '#00d9ff', borderRadius: '6px', cursor: 'pointer' }}>
+            {isDarkMode ? <Sun size={17}/> : <Moon size={17}/>}
           </button>
         </div>
       </div>
 
       <div className="profile-content">
-      {!profileTargetId && <section className="follow-requests-card" aria-label="Follow requests">
+      {!profileTargetId && !hasExternalProfile && <section className="follow-requests-card" aria-label="Follow requests">
         <h3>Follow requests</h3>{requestError && <p role="status">{requestError}</p>}
         {!requestError && followRequests.length === 0 && <p>No pending requests</p>}
         {followRequests.map(r => <div key={r.id}><span>@{r.username}</span>
@@ -438,21 +428,19 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
               <div className="profile-avatar">
                 {avatarPreview ? (
                   <ProtectedImage src={avatarPreview} alt="Avatar preview" className="profile-avatar-image" />
-                ) : isImageURL(profile.avatar) ? (
-                  <ProtectedImage src={resolveURL(profile.avatar)} alt="Profile avatar" className="profile-avatar-image" />
                 ) : (
-                  profile.avatar
+                  <ProtectedImage avatarName={profile.username} src={isImageURL(profile.avatar) ? resolveURL(profile.avatar) : undefined} alt="Profile avatar" className="profile-avatar-image" />
                 )}
               </div>
               <div className="profile-info">
                 <div className="profile-username">
                   @{profile.username}@{profile.server}
-                  {!profile.isLocal && <span className="federated-badge">🌐</span>}
+                  {!profile.isLocal && <span className="federated-badge">Remote</span>}
                 </div>
               </div>
             </div>
 
-            <div className="profile-actions">
+            {(profileTargetId || hasExternalProfile) && <div className="profile-actions">
               <button
                 className={`follow-button ${isFollowing ? 'following' : ''}`}
                 onClick={handleFollowToggle}
@@ -482,10 +470,10 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
                   {isCircleLoading ? '...' : isInMyCircle ? <><LockIcon style={{ marginRight: '4px' }} />In Circle</> : '+ Circle'}
                 </button>
               )}
-              <button className="message-button" title="DMs available on /dm page">
-                Message <LockIcon style={{ marginLeft: '4px' }} />
-              </button>
-            </div>
+              {profileTargetId && <button className="message-button" onClick={() => onNavigate('dm',{selectedUser:{id:profileTargetId,username:profile.username}})}>
+                  Message
+                </button>}
+              </div>}
           </div>
 
           {/* DID Display */}
@@ -495,7 +483,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
           </div>
 
           {/* Bio */}
-          <div className="profile-bio">{profile.bio}</div>
+          <div className="profile-bio">{profile.bio || 'No bio yet'}</div>
 
           {!viewingUserId && (
             <div style={{ marginBottom: '16px', display: 'grid', gap: '10px' }}>
@@ -614,12 +602,12 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
                 >
                   <div className="post-badges">
                     {post.is_remote ? (
-                      <span className="federated-badge" title="This post is from a remote federated instance">🌐 Remote</span>
+                      <span className="federated-badge" title="This post is from a remote federated instance">Remote</span>
                     ) : (
                       <span className="local-badge" title="This post is from your local instance (localhost)">Local</span>
                     )}
                     {post.visibility === 'followers' && (
-                      <span className="followers-badge" title="Only followers can see this post">👥 Followers Only</span>
+                      <span className="followers-badge" title="Only followers can see this post">Followers Only</span>
                     )}
                     {post.visibility === 'circle' && (
                       <span className="followers-badge" title="Only close circle can see this post"><LockIcon style={{ marginRight: '3px' }} />Circle</span>
@@ -628,6 +616,9 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
                   <div className="post-content">
                     <SafeHTMLDisplay html={post.content} onHashtagClick={(tag) => onNavigate('hashtag', { hashtag: tag })} />
                   </div>
+                  {post.media?.map((file,i) => (
+                    <ProtectedImage key={i} src={file.media_url} className="profile-post-media" alt={file.alt_text || 'Post attachment'} loading="lazy" />
+                  ))}
                   <div className="post-timestamp">{formatTimestamp(post.created_at)}</div>
                 </div>
               ))
@@ -647,11 +638,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
               followersList.map((user) => (
                 <div className="list-item" key={`follower-${user.id}`}>
                   <div className="follower-avatar">
-                    {isImageURL(user.avatar_url) ? (
-                      <ProtectedImage src={resolveURL(user.avatar_url)} alt="Follower avatar" className="profile-avatar-image" />
-                    ) : (
-                      user.avatar_url || '👤'
-                    )}
+                    <ProtectedImage avatarName={user.username} src={resolveURL(user.avatar_url)} alt="Follower avatar" className="profile-avatar-image" />
                   </div>
                   <div className="follower-info">
                     <div className="follower-name">@{user.username}@{user.instance_domain || 'local'}</div>
@@ -675,11 +662,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
               followingList.map((user) => (
                 <div className="list-item" key={`following-${user.id}`}>
                   <div className="follower-avatar">
-                    {isImageURL(user.avatar_url) ? (
-                      <ProtectedImage src={resolveURL(user.avatar_url)} alt="Following avatar" className="profile-avatar-image" />
-                    ) : (
-                      user.avatar_url || '👤'
-                    )}
+                    <ProtectedImage avatarName={user.username} src={resolveURL(user.avatar_url)} alt="Following avatar" className="profile-avatar-image" />
                   </div>
                   <div className="follower-info">
                     <div className="follower-name">@{user.username}@{user.instance_domain || 'local'}</div>
@@ -713,11 +696,7 @@ export default function ProfilePage({ onNavigate, userData, updateUserData, view
               circleMembers.map((user) => (
                 <div className="list-item" key={`circle-${user.id}`}>
                   <div className="follower-avatar">
-                    {isImageURL(user.avatar_url) ? (
-                      <ProtectedImage src={resolveURL(user.avatar_url)} alt="Circle member avatar" className="profile-avatar-image" />
-                    ) : (
-                      user.avatar_url || '👤'
-                    )}
+                    <ProtectedImage avatarName={user.username} src={resolveURL(user.avatar_url)} alt="Circle member avatar" className="profile-avatar-image" />
                   </div>
                   <div className="follower-info">
                     <div className="follower-name">@{user.username}@{user.instance_domain || 'local'}</div>

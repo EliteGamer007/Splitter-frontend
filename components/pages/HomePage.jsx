@@ -1,4 +1,5 @@
 'use client';
+import { Sun, Moon, Pencil, Trash2 } from 'lucide-react';
 import ProtectedImage from '@/components/ui/ProtectedImage';
 import { scopedStorageKey } from '@/lib/browserState';
 
@@ -115,24 +116,23 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportSuccess, setReportSuccess] = useState('');
 
-  const isImageAvatar = (avatar) => typeof avatar === 'string' && (avatar.startsWith('http://') || avatar.startsWith('https://') || avatar.startsWith('/'));
 
   const getOriginForDomain = (domain) => {
-    if (domain === 'splitter-1') return 'https://splitter-m0kv.onrender.com';
-    if (domain === 'splitter-2') return 'https://splitter-2.onrender.com';
-    const { url } = getCurrentInstance();
-    return new URL(url).origin;
+    const current = getCurrentInstance();
+    if (domain === 'splitter-2' && current.domain !== domain) {
+      if (!process.env.NEXT_PUBLIC_INSTANCE_2_URL) return '';
+      return new URL(process.env.NEXT_PUBLIC_INSTANCE_2_URL).origin;
+    }
+    return new URL(current.url).origin;
   };
 
   const resolveAssetURL = (assetPath, domain) => {
-    if (!assetPath || !isImageAvatar(assetPath)) return '';
-    if (assetPath.startsWith('http://') || assetPath.startsWith('https://')) return assetPath;
-    try {
-      const origin = getOriginForDomain(domain);
-      return `${origin}${assetPath}`;
-    } catch {
-      return assetPath;
-    }
+    if (!assetPath) return '';
+    if (/^https?:\/\//.test(assetPath)) return assetPath;
+    if (!/^\/?(?:api|uploads|media)\//.test(assetPath)) return '';
+    const origin = getOriginForDomain(domain);
+    if (!origin) return '';
+    return origin + '/' + assetPath.replace(/^\//, '');
   };
 
   const dedupePosts = (list) => {
@@ -200,6 +200,8 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
 
   // Fetch posts on mount and when tab changes
   useEffect(() => {
+    setPosts([]);
+    setHasMoreFeed(false);
     fetchPosts();
   }, [activeTab]);
 
@@ -487,7 +489,9 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
     }
   };
 
+  const feedRequest = React.useRef(0);
   const fetchPosts = async (loadMore = false) => {
+    const request = ++feedRequest.current;
     const append = loadMore === true;
     const offset = append ? feedOffset : 0;
     if (!navigator.onLine) {
@@ -560,6 +564,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
         }
       }
 
+      if (request !== feedRequest.current) return;
       pageSize = Math.min(20,(feedPosts || []).length);setHasMoreFeed(pageSize >= 20);setFeedOffset(offset + pageSize);
       if (feedPosts && feedPosts.length > 0) {
         const instanceInfo = getCurrentInstance();
@@ -607,10 +612,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
         const currentDomain = instanceInfo.domain;
         let filteredPosts = dedupePosts(transformedPosts);
 
-        if (activeTab === 'home') {
-          // Home tab: only local posts from this server (no remote/cached copies)
-          filteredPosts = filteredPosts.filter((item) => !item.isRemote);
-        } else if (activeTab === 'local') {
+        if (activeTab === 'local') {
           filteredPosts = filteredPosts.filter((item) => !item.isRemote);
         } else if (activeTab === 'federated') {
           filteredPosts = filteredPosts.filter((item) => item.isRemote);
@@ -626,10 +628,11 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
         if (!append) setPosts([]);
       }
     } catch (err) {
+      if (request !== feedRequest.current) return;
       setError(err.message || 'Could not load posts. Please retry.');
       if (!append) setPosts([]);
     } finally {
-      setIsLoading(false);
+      if (request === feedRequest.current) setIsLoading(false);
     }
   };
 
@@ -645,7 +648,8 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
     if (diffMins < 1) return 'now';
     if (diffMins < 60) return `${diffMins}m ago`;
     if (diffHours < 24) return `${diffHours}h ago`;
-    return `${diffDays}d ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return date.toLocaleDateString(undefined, {day:"numeric",month:"short",year:"numeric"});
   };
 
   const formatRemainingLifetime = (expiresAt) => {
@@ -823,9 +827,9 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
 
   // Check if current user owns the post
   const isOwnPost = (post) => {
-    return post.authorId === userData?.id ||
-      post.handle === `@${userData?.username}` ||
-      post.author?.startsWith(userData?.username);
+    if (post.isRemote) return false;
+    if (post.authorId) return post.authorId === userData?.id;
+    return !!userData?.username && post.handle === '@' + userData.username;
   };
 
   const handleReportSubmit = async () => {
@@ -852,8 +856,6 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
 
   return (
     <div className="home-container" onClick={() => setReportMenuPostId(null)}>
-      {/* Walkthrough */}
-      <HomePageWalkthrough />
 
       {/* Top Navigation */}
       <nav className="home-nav">
@@ -876,27 +878,27 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                 filter: isDarkMode ? 'invert(1) hue-rotate(180deg)' : 'none'
               }}
             />
-            SPLITTER
+            Splitter
           </h1>
         </div>
         <div className="nav-center">
           <button
             className={`nav-item ${activeTab === 'home' ? 'active' : ''}`}
-            onClick={() => setActiveTab('home')}
-            title="Show all posts (local + federated)"
+            onClick={() => onNavigate('home',{tab:'home'})}
+            title="Posts from people you follow"
           >
             Home
           </button>
           <button
             className={`nav-item ${activeTab === 'local' ? 'active' : ''}`}
-            onClick={() => setActiveTab('local')}
+            onClick={() => onNavigate('home',{tab:'local'})}
             title="Show only posts from your local instance"
           >
             Local
           </button>
           <button
             className={`nav-item ${activeTab === 'federated' ? 'active' : ''}`}
-            onClick={() => setActiveTab('federated')}
+            onClick={() => onNavigate('home',{tab:'federated'})}
             title="Show only posts from remote federated instances"
           >
             Federated
@@ -1056,11 +1058,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                                 justifyContent: 'center',
                                 fontSize: '18px'
                               }}>
-                                {isImageAvatar(user.avatar_url) ? (
-                                  <ProtectedImage src={resolveAssetURL(user.avatar_url, user.domain || user.instance_domain)} alt="User avatar" className="avatar-image-fill" />
-                                ) : (
-                                  user.avatar_url || '👤'
-                                )}
+                                <ProtectedImage avatarName={user.username} src={resolveAssetURL(user.avatar_url, user.domain || user.instance_domain)} alt="User avatar" className="avatar-image-fill" />
                               </div>
                               <div style={{ flex: 1 }}>
                                 <div style={{ color: '#fff', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -1171,7 +1169,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
               cursor: 'pointer'
             }}
           >
-            {theme === "dark" ? "🌞" : "🌙"}
+            {isDarkMode ? <Sun size={17}/> : <Moon size={17}/>}
           </button>
           {handleLogout && (
             <button
@@ -1205,7 +1203,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
             <div className="sidebar-links">
               <button
                 className="sidebar-link active"
-                onClick={() => setActiveTab('home')}
+                onClick={() => onNavigate('home',{tab:'home'})}
                 style={{ textAlign: 'left', width: '100%' }}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{width:'18px',height:'18px',flexShrink:0}}><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -1246,11 +1244,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
             <h3 className="sidebar-title">Your Profile</h3>
             <div className="sidebar-profile">
               <div className="profile-avatar">
-                {isImageAvatar(userData.avatar) ? (
-                  <ProtectedImage src={resolveAssetURL(userData.avatar, userData.server)} alt="Your avatar" className="avatar-image-fill" />
-                ) : (
-                  userData.avatar
-                )}
+                <ProtectedImage avatarName={userData.username} src={resolveAssetURL(userData.avatar, userData.server)} alt="Your avatar" className="avatar-image-fill" />
               </div>
               <div className="profile-info">
                 <p className="profile-name">{userData.displayName}</p>
@@ -1285,14 +1279,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                     userData.role === 'moderator' ? 'Moderator' : 'User'}
                 </span>
               </div>
-              <div className="info-item">
-                <span className="info-label">Reputation</span>
-                <span className="info-value">🟢 Trusted</span>
-              </div>
-              <div className="info-item">
-                <span className="info-label">Federation</span>
-                <span className="info-value">🌐 Open</span>
-              </div>
+
             </div>
           </div>
         </aside>
@@ -1333,7 +1320,8 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
           {/* Composer */}
           <div className="feed-composer post-create">
             <div className="composer-header">
-              <h2>What's happening? 🌐</h2>
+              <h2>What's happening?</h2>
+              <HomePageWalkthrough />
             </div>
             <div className="composer-body" style={{ position: 'relative' }}>
               {showTagSuggestions && (
@@ -1377,11 +1365,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                         justifyContent: 'center',
                         fontSize: '14px'
                       }}>
-                        {isImageAvatar(user.avatar_url) ? (
-                          <ProtectedImage src={resolveAssetURL(user.avatar_url, user.instance_domain)} alt="" className="avatar-image-fill" />
-                        ) : (
-                          user.avatar_url || '👤'
-                        )}
+                        <ProtectedImage avatarName={user.username} src={resolveAssetURL(user.avatar_url, user.instance_domain)} alt="" className="avatar-image-fill" />
                       </div>
                       <div>
                         <div style={{ color: '#fff', fontWeight: '600', fontSize: '14px' }}>{user.display_name || user.username}</div>
@@ -1463,8 +1447,8 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                       fontSize: '12px'
                     }}
                   >
-                    <option value="public">🌐 Public</option>
-                    <option value="followers">👥 Followers</option>
+                    <option value="public">Public</option>
+                    <option value="followers">Followers</option>
                     <option value="circle">Circle</option>
                   </select>
                   <select
@@ -1481,11 +1465,11 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                       fontSize: '12px'
                     }}
                   >
-                    <option value="0">♾️ Persistent</option>
-                    <option value="60">⏳ 1 Hour</option>
-                    <option value="360">⏳ 6 Hours</option>
-                    <option value="1440">⏳ 24 Hours</option>
-                    <option value="4320">⏳ 3 Days</option>
+                    <option value="0">Persistent</option>
+                    <option value="60">1 Hour</option>
+                    <option value="360">6 Hours</option>
+                    <option value="1440">24 Hours</option>
+                    <option value="4320">3 Days</option>
                   </select>
                 </div>
                 <div className="composer-actions">
@@ -1531,7 +1515,6 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
             </div>
           </div>
 
-          {hasMoreFeed && <button className="nav-item" onClick={() => fetchPosts(true)} disabled={isLoading || isOffline}>{isLoading ? 'Loading…' : 'Load more posts'}</button>}
           {/* Feed Divider */}
           <div className="feed-divider" />
 
@@ -1542,6 +1525,15 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
             </div>
           )}
 
+          {!isLoading && !error && !posts.length && (
+            <div className="feed-empty">
+              <h2>{activeTab === 'home' ? 'Your feed starts with a follow' : 'No posts here yet'}</h2>
+              <p>{activeTab === 'home' ? 'Find someone on your server or search for a username above.' :
+                activeTab === 'federated' ? 'Posts received from other servers will appear here.' : 'Share the first post on this server.'}</p>
+              {activeTab !== 'local' && <button onClick={() => onNavigate('home',{tab:'local'})}>Browse local posts →</button>}
+            </div>
+          )}
+
           {/* Posts */}
           <div className="feed-posts posts-list">
             {dedupePosts(posts).map((post, idx) => (
@@ -1549,18 +1541,14 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                 <div className="post-header">
                   <div className="post-author" style={{ cursor: 'pointer' }} onClick={() => onNavigate('thread', { postId: post.id, postData: post.instanceUrl ? post : undefined })}>
                     <span className="post-avatar">
-                      {isImageAvatar(post.avatar) ? (
-                        <ProtectedImage src={resolveAssetURL(post.avatar, post.domain)} alt="Post author avatar" className="avatar-image-fill" />
-                      ) : (
-                        post.avatar
-                      )}
+                      <ProtectedImage avatarName={post.handle || post.displayName} src={resolveAssetURL(post.avatar, post.domain)} alt="Post author avatar" className="avatar-image-fill" />
                     </span>
                     <div className="post-meta">
                       <div className="post-name-line">
                         <strong className="post-display-name">{post.displayName}</strong>
                       </div>
                       <div className="post-meta-line">
-                        <span className="post-handle">{post.handle}{post.isRemote ? `@${post.domain}` : ''}</span>
+                        <span className="post-handle">{post.handle}{post.showDomain ? `@${post.domain}` : ''}</span>
                         <span className="post-meta-dot">·</span>
                         <span className="post-time">{post.timestamp}</span>
                         {!post.isRemote && <><span className="post-meta-dot">·</span><span className="post-badge local" title="This post is from your local instance">Local</span></>}
@@ -1755,7 +1743,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                         title="Edit post"
                         style={{ marginLeft: 'auto' }}
                       >
-                        <span className="action-icon">✏️</span>
+                        <Pencil size={16}/>
                       </button>
                       <button
                         className="post-action"
@@ -1764,7 +1752,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
                         title="Delete post"
                         style={{ color: '#ff4444' }}
                       >
-                        <span className="action-icon">🗑️</span>
+                        <Trash2 size={16}/>
                       </button>
                     </>
                   )}
@@ -1805,6 +1793,7 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
               </article>
             ))}
           </div>
+          {hasMoreFeed && <button className="nav-item" onClick={() => fetchPosts(true)} disabled={isLoading || isOffline}>{isLoading ? 'Loading…' : 'Load more posts'}</button>}
         </main>
 
         {/* Right Sidebar */}
@@ -1851,9 +1840,9 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
           </div>
 
           <div className="trends-section">
-            <h3 className="trends-title">ℹ️ About This Network</h3>
+            <h3 className="trends-title">About this network</h3>
             <p className="trends-description">
-              This is a decentralized social network powered by federation. Your identity is your own, your server is your choice, and your data is encrypted.
+              Local shows public posts from this server. Federated shows posts from other servers.
             </p>
           </div>
 
@@ -2049,15 +2038,15 @@ export default function HomePage({ onNavigate, userData, updateUserData, handleL
 
       {/* Mobile Bottom Navigation */}
       <nav className="mobile-bottom-nav">
-        <button className={`mobile-nav-btn ${activeTab === 'home' ? 'active' : ''}`} onClick={() => setActiveTab('home')}>
+        <button className={`mobile-nav-btn ${activeTab === 'home' ? 'active' : ''}`} onClick={() => onNavigate('home',{tab:'home'})}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:'22px',height:'22px'}}><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
           <span>Home</span>
         </button>
-        <button className={`mobile-nav-btn ${activeTab === 'local' ? 'active' : ''}`} onClick={() => setActiveTab('local')}>
+        <button className={`mobile-nav-btn ${activeTab === 'local' ? 'active' : ''}`} onClick={() => onNavigate('home',{tab:'local'})}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:'22px',height:'22px'}}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
           <span>Local</span>
         </button>
-        <button className={`mobile-nav-btn ${activeTab === 'federated' ? 'active' : ''}`} onClick={() => setActiveTab('federated')}>
+        <button className={`mobile-nav-btn ${activeTab === 'federated' ? 'active' : ''}`} onClick={() => onNavigate('home',{tab:'federated'})}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:'22px',height:'22px'}}><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
           <span>Global</span>
         </button>

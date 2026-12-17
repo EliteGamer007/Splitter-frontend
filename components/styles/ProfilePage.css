@@ -515,3 +515,22 @@
 .profile-info, .profile-header-top {min-width:0;}
 .profile-username, .profile-display-name, .did-value, .did-display code {white-space:normal;overflow-wrap:anywhere;word-break:normal;}
 .profile-content .follow-requests-card {padding:16px;margin-bottom:16px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-secondary);}
+
+.profile-container { font-family: inherit; --cyan-glow: transparent; }
+.profile-container .profile-avatar { box-shadow: none; background: var(--bg-secondary); overflow: hidden; }
+.profile-container .profile-username { color: var(--text-primary); overflow-wrap: anywhere; }
+.profile-container .profile-actions :is(.follow-button,.message-button), .profile-container .theme-toggle {
+  background: var(--bg-secondary) !important; color: var(--text-primary) !important;
+  border: 1px solid var(--border-color) !important; box-shadow: none;
+}
+.profile-container .profile-actions .follow-button:not(.following) { background: var(--accent-1) !important; color: var(--btn-text) !important; }
+@media (max-width: 620px) {
+  .profile-container .profile-navbar .navbar-center { display: none; }
+  .profile-container .profile-navbar { padding-block: 10px; }
+  .profile-container .profile-navbar .back-button { white-space: nowrap; }
+}
+
+.profile-container .profile-post-media { max-height: 420px; object-fit: contain; border-radius: 10px; }
+.profile-container .follow-requests-card { padding: 12px 16px; }
+.profile-container .follow-requests-card h3 { font-weight: 600; }
+.profile-container .follow-requests-card p { color: var(--text-secondary); font-size: 14px; }

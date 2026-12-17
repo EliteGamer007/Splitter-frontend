@@ -69,7 +69,7 @@ describe('LoginPage', () => {
 
         fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
 
-        expect(await screen.findByText('⚠️ Please enter username and password')).toBeInTheDocument();
+        expect(await screen.findByRole('alert')).toHaveTextContent('Please enter username and password');
         expect(authApi.login).not.toHaveBeenCalled();
     });
 

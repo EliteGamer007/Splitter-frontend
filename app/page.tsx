@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import ExplorePage from '@/components/pages/ExplorePage';
 import LandingPage from '@/components/pages/LandingPage';
 import InstancePage from '@/components/pages/InstancePage';
 import SignupPage from '@/components/pages/SignupPage';
@@ -22,6 +23,7 @@ import { userApi, cancelPendingRequests, messageApi } from '@/lib/api';
 export default function App() {
   const returnDestination = useRef<any>(null);
   const [homeTab,setHomeTab] = useState('home');
+  const [explore, setExplore] = useState<Record<string,string>>({});
   const [currentPage, setCurrentPage] = useState('landing');
   // Theme is handled by ThemeProvider
   const [isLoading, setIsLoading] = useState(true);
@@ -119,10 +121,14 @@ export default function App() {
   useEffect(() => {
     const restore = () => {
       const q = new URLSearchParams(location.search); const page = q.get('page') || 'landing';
-      const allowed = ['landing','instances','signup','login','home','profile','thread','dm','security','moderation','federation','admin','trending','hashtag'];
+      const allowed = ['landing','explore','instances','signup','login','home','profile','thread','dm','security','moderation','federation','admin','trending','hashtag'];
       const tab=q.get('tab');setHomeTab(tab && ['home','local','federated'].includes(tab) ? tab : 'home');
       setCurrentPage(allowed.includes(page) ? page : 'not-found');
-      if (!localStorage.getItem('jwt_token') && !['landing','login','signup','instances'].includes(page) && allowed.includes(page)) returnDestination.current = {page,params:Object.fromEntries(q.entries())};
+      if (!localStorage.getItem('jwt_token') && !['landing','login','signup','instances','explore'].includes(page) && allowed.includes(page)) returnDestination.current = {page,params:Object.fromEntries(q.entries())};
+      setExplore(Object.fromEntries(q.entries()));
+      setSelectedThreadPostData(null);
+      setViewingRemoteUser(null);
+      setSelectedDMUser(null);
       setViewingUserId(q.get('userId') as any); setSelectedThreadPostId(q.get('postId') as any); setSelectedHashtag(q.get('hashtag') as any);
     };
     const logout = () => {setIsAuthenticated(false);setHasUnreadMessages(false);setCurrentPage('login');};
@@ -138,6 +144,8 @@ export default function App() {
     if (page === 'home') {setHomeTab(params?.tab || 'home');if(params?.tab) url.searchParams.set('tab',params.tab);}
     for (const key of ['userId','postId','hashtag']) if (params?.[key]) url.searchParams.set(key,String(params[key]));
     history.pushState({},'',url);
+    if (page === 'explore') setExplore(Object.fromEntries(url.searchParams.entries()));
+    window.scrollTo(0,0);
     // Redirect to login if trying to access protected pages without auth
     const protectedPages = ['home', 'profile', 'dm', 'security', 'moderation', 'federation', 'thread', 'admin', 'trending', 'hashtag'];
     const hasToken = typeof window !== 'undefined' && localStorage.getItem('jwt_token');
@@ -246,7 +254,7 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen bg-background text-foreground ${isAuthenticated ? 'pb-[70px] md:pb-0' : ''}`}>
+    <div className={`min-h-screen bg-background text-foreground ${isAuthenticated && !['dm','explore','landing'].includes(displayPage) ? 'pb-[70px] md:pb-0' : ''}`}>
       {!backendConnected && currentPage !== 'landing' && (
         <div style={{
           background: '#ff4444',
@@ -260,6 +268,7 @@ export default function App() {
       )}
       {displayPage === 'not-found' && <main className="p-8"><h1>Page not found</h1><button onClick={() => navigateTo('landing')}>Return to Splitter</button></main>}
       {displayPage === 'forbidden' && <main className="p-8"><h1>Permission required</h1><button onClick={() => navigateTo('home')}>Return home</button></main>}
+      {displayPage === 'explore' && <ExplorePage key={JSON.stringify(explore)} {...sharedProps} query={explore}/> }
       {displayPage === 'landing' && <LandingPage {...sharedProps} />}
       {displayPage === 'instances' && <InstancePage {...sharedProps} />}
       {displayPage === 'signup' && <SignupPage {...sharedProps} />}

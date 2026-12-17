@@ -1,11 +1,13 @@
 'use client';
 
+import { Sun, Moon } from 'lucide-react';
+import '../styles/Account.css';
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/components/ui/theme-provider';
 import '../styles/LoginPage.css';
 import { authApi, userApi, setApiBase, getCurrentInstance, cancelPendingRequests } from '@/lib/api';
 import { getStoredKeyPair, signChallenge, importRecoveryFile, ensureEncryptionKeys, acceptRecoveryKeys, knownIdentities } from '@/lib/crypto';
-import LockIcon from '@/components/ui/LockIcon';
+
 
 export default function LoginPage({ onNavigate, updateUserData, setIsAuthenticated }) {
   const { theme, toggleTheme } = useTheme();
@@ -244,19 +246,8 @@ export default function LoginPage({ onNavigate, updateUserData, setIsAuthenticat
               ← Back
             </button>
             <button
-              onClick={toggleTheme}
-              title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              style={{
-                padding: '8px 12px',
-                background: isDarkMode ? 'rgba(0, 217, 255, 0.1)' : 'rgba(100, 100, 100, 0.1)',
-                border: `1px solid ${isDarkMode ? '#00d9ff' : '#666'}`,
-                color: isDarkMode ? '#00d9ff' : '#333',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600'
-              }}
-            >
-              {isDarkMode ? '🌙' : '☀️'}
+              onClick={toggleTheme} title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"} aria-label="Toggle color theme" className="account-theme">
+              {isDarkMode ? <Sun size={18}/> : <Moon size={18}/>}
             </button>
           </div>
           <h1 className="login-title">Welcome Back</h1>
@@ -283,43 +274,9 @@ export default function LoginPage({ onNavigate, updateUserData, setIsAuthenticat
 
         {/* Login Method Toggle */}
         {!success && step === 1 && (
-          <div style={{
-            display: 'flex',
-            background: 'rgba(255, 255, 255, 0.05)',
-            borderRadius: '8px',
-            padding: '4px',
-            marginBottom: '20px'
-          }}>
-            <button
-              onClick={() => setLoginMethod('password')}
-              style={{
-                flex: 1,
-                padding: '10px',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                background: loginMethod === 'password' ? 'linear-gradient(135deg, #00d9ff, #00ff88)' : 'transparent',
-                color: loginMethod === 'password' ? '#000' : '#888'
-              }}
-            >
-              🔑 Password
-            </button>
-            <button
-              onClick={() => setLoginMethod('did')}
-              style={{
-                flex: 1,
-                padding: '10px',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                background: loginMethod === 'did' ? 'linear-gradient(135deg, #00d9ff, #00ff88)' : 'transparent',
-                color: loginMethod === 'did' ? '#000' : '#888'
-              }}
-            >
-              🔐 DID Challenge
-            </button>
+          <div className="account-method">
+            <button aria-pressed={loginMethod==='password'} onClick={()=>{setError(null);setLoginMethod('password');}}>Password</button>
+            <button aria-pressed={loginMethod==='did'} onClick={()=>{setError(null);setLoginMethod('did');}}>DID Challenge</button>
           </div>
         )}
 
@@ -333,7 +290,7 @@ export default function LoginPage({ onNavigate, updateUserData, setIsAuthenticat
             borderRadius: '8px',
             marginBottom: '16px'
           }}>
-            ⚠️ {error}
+            {error}
           </div>
         )}
 
@@ -401,7 +358,7 @@ export default function LoginPage({ onNavigate, updateUserData, setIsAuthenticat
           <div className="login-form">
             <div className="login-info-banner" style={{
               background: 'rgba(0, 217, 255, 0.1)',
-              border: '1px solid #00d9ff',
+              border: '1px solid var(--accent-1)',
               borderRadius: '8px',
               padding: '12px',
               marginBottom: '16px'
@@ -415,12 +372,12 @@ export default function LoginPage({ onNavigate, updateUserData, setIsAuthenticat
             {keyPair && (
               <div style={{
                 background: 'rgba(0, 255, 136, 0.1)',
-                border: '1px solid #00ff88',
+                border: '1px solid var(--accent-1)',
                 padding: '12px',
                 borderRadius: '8px',
                 marginBottom: '16px'
               }}>
-                ✅ Found stored keys on this device
+                Found stored keys on this device
               </div>
             )}
 
@@ -473,12 +430,12 @@ export default function LoginPage({ onNavigate, updateUserData, setIsAuthenticat
           <div className="login-form">
             <div className="challenge-box" style={{
               background: 'rgba(0, 217, 255, 0.05)',
-              border: '1px solid #00d9ff',
+              border: '1px solid var(--accent-1)',
               borderRadius: '8px',
               padding: '16px',
               marginBottom: '16px'
             }}>
-              <h3 style={{ margin: '0 0 12px 0', color: '#00d9ff' }}>🔐 Authentication Challenge</h3>
+              <h3 style={{ margin: '0 0 12px 0', color: 'var(--accent-1)' }}>Authentication Challenge</h3>
               <p style={{ fontSize: '14px', color: '#888', marginBottom: '12px' }}>
                 Server sent a cryptographic challenge to sign with your private key
               </p>
@@ -499,15 +456,15 @@ export default function LoginPage({ onNavigate, updateUserData, setIsAuthenticat
                     onClick={() => navigator.clipboard.writeText(challenge)}
                     style={{
                       background: 'none',
-                      border: '1px solid #00d9ff',
-                      color: '#00d9ff',
+                      border: '1px solid var(--accent-1)',
+                      color: 'var(--accent-1)',
                       padding: '4px 8px',
                       borderRadius: '4px',
                       cursor: 'pointer',
                       marginLeft: '8px'
                     }}
                   >
-                    📋
+                    Copy
                   </button>
                 </div>
               </div>
@@ -516,9 +473,9 @@ export default function LoginPage({ onNavigate, updateUserData, setIsAuthenticat
                 <label style={{ color: '#666', fontSize: '12px' }}>Private Key Status:</label>
                 <p style={{
                   margin: '4px 0 0 0',
-                  color: keyPair ? '#00ff88' : '#ff4444'
+                  color: keyPair ? 'var(--accent-1)' : '#ff4444'
                 }}>
-                  {keyPair ? '✅ Key loaded from device storage' : '❌ No key found - import recovery file'}
+                  {keyPair ? 'Key loaded from device storage' : '❌ No key found - import recovery file'}
                 </p>
               </div>
             </div>
@@ -528,10 +485,10 @@ export default function LoginPage({ onNavigate, updateUserData, setIsAuthenticat
               onClick={signAndVerify}
               disabled={!keyPair || isLoading}
               style={{
-                background: keyPair ? 'linear-gradient(135deg, #00d9ff, #00ff88)' : '#444'
+                background: keyPair ? 'var(--accent-1)' : '#444'
               }}
             >
-              {isLoading ? '🔐 Signing...' : '🔐 Sign Challenge with Private Key'}
+              {isLoading ? 'Signing...' : 'Sign Challenge with Private Key'}
             </button>
 
             <button
@@ -552,14 +509,14 @@ export default function LoginPage({ onNavigate, updateUserData, setIsAuthenticat
                 width: '80px',
                 height: '80px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #00d9ff, #00ff88)',
+                background: 'var(--accent-1)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 margin: '0 auto 20px',
                 fontSize: '40px'
               }}>✓</div>
-              <h3 style={{ color: '#00d9ff', marginBottom: '8px' }}>Welcome Back!</h3>
+              <h3 style={{ color: 'var(--accent-1)', marginBottom: '8px' }}>Welcome Back!</h3>
               <p style={{ color: '#888' }}>
                 {loginMethod === 'did' ? 'Identity verified via cryptographic signature' : 'Login successful'}
               </p>
@@ -592,29 +549,6 @@ export default function LoginPage({ onNavigate, updateUserData, setIsAuthenticat
         )}
       </div>
 
-      {/* Features showcase */}
-      <div className="login-features" style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(3, 1fr)',
-        gap: '20px',
-        marginTop: '40px',
-        maxWidth: '600px'
-      }}>
-        <div className="feature-item" style={{ textAlign: 'center' }}>
-          <div style={{ marginBottom: '8px', display: 'flex', justifyContent: 'center' }}><LockIcon size={32} /></div>
-          <h4 style={{ color: '#00d9ff', margin: '0 0 4px 0', fontSize: '14px' }}>Secure</h4>
-          <p style={{ color: '#666', fontSize: '12px', margin: 0 }}>Your data is encrypted</p>
-        </div>
-        <div className="feature-item" style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '32px', marginBottom: '8px' }}>🌐</div>
-          <h4 style={{ color: '#00d9ff', margin: '0 0 4px 0', fontSize: '14px' }}>Splitter</h4>
-          <p style={{ color: '#666', fontSize: '12px', margin: 0 }}>Connect anywhere</p>
-        </div>
-        <div className="feature-item" style={{ textAlign: 'center' }}>
-          <h4 style={{ color: '#00d9ff', margin: '0 0 4px 0', fontSize: '14px' }}>Open</h4>
-          <p style={{ color: '#666', fontSize: '12px', margin: 0 }}>You own your identity</p>
-        </div>
-      </div>
     </div>
   );
 }

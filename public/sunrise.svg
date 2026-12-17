@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 112" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Sun rising over a bridge and rolling hills">
+<rect width="500" height="112" fill="#ffdbc2"/><circle cx="322" cy="52" r="35" fill="#fff6cd"/>
+<path fill="#f6ab89" d="M0 44Q75 8 154 45T305 68Q410 12 500 33V112H0Z"/>
+<path fill="#40867b" d="M0 63Q60 32 150 61T335 84Q410 64 500 41V112H0Z"/>
+<path fill="#8cc5af" d="M0 88H500V112H0Z"/>
+<path stroke="#175652" stroke-width="4" fill="none" d="M0 73H500 M160 103V39M368 103V39 M0 73Q100 70 160 43Q266 91 368 43Q419 71 500 73"/>
+<path stroke="#175652" stroke-width="1.5" d="M186 54V73M212 61V73M238 65V73M264 67V73M290 65V73M316 61V73M342 54V73"/>
+<path fill="#134843" d="M0 54Q84 61 144 112H0ZM500 61Q423 75 396 112H500Z"/>
+<path stroke="#fff1d0" stroke-width="2" d="M294 92H339M285 98H325M305 105H355M205 102H239"/>
+<path stroke="#175652" fill="none" stroke-width="2" d="M229 27q6 -4 11 2q4 -6 11 -5M263 18q4 -4 9 2q3 -6 9 -5"/>
+</svg>

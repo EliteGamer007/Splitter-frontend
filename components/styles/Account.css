@@ -1,0 +1,38 @@
+:is(.login-container,.signup-container) {
+  --accent-gradient: var(--accent-1); --btn-bg: var(--accent-1);
+  --glow: none; --cyan-glow: transparent;
+  --hint: color-mix(in srgb, var(--text-primary) 72%, var(--bg-secondary));
+  font-family: inherit; padding: 24px 16px;
+}
+:is(.login-container,.signup-container) :is(.signup-box,.login-box) {
+  background: var(--bg-secondary); color: var(--text-primary);
+  box-shadow: none; border: 1px solid var(--border-color); padding: clamp(18px,4vw,32px);
+}
+:is(.login-container,.signup-container) :is(.signup-title,.login-title,.step-title) {
+  color: var(--text-primary); letter-spacing: -.035em; margin-bottom: 6px;
+  -webkit-text-fill-color: currentColor; background: none; font-weight: 650;
+}
+:is(.login-container,.signup-container) :is(.signup-header,.login-header) { margin-bottom: 18px; }
+:is(.login-container,.signup-container) :is(.login-subtitle,.signup-subtitle,.signup-form>p) { color: var(--hint); font-size: 15px; }
+:is(.login-container,.signup-container) .btn-primary {
+  background: var(--accent-1); color: var(--btn-text); font-weight: 600; box-shadow: none;
+}
+:is(.login-container,.signup-container) .form-group { margin-bottom: 16px; }
+:is(.login-container,.signup-container) :is(input,textarea,select):focus { box-shadow: none; border-color: var(--accent-1); }
+.account-method { display: flex; background: var(--bg-primary); border-radius: 10px; padding: 4px; margin-bottom: 20px; }
+.account-method button { flex: 1; border-radius: 7px; font-weight: 550; padding: 9px; font-size: 14px; color: var(--hint); }
+.account-method button[aria-pressed=true] { background: var(--bg-secondary); color: var(--text-primary); box-shadow: 0 1px 4px #08081820; }
+.account-theme { color: var(--text-primary); padding: 8px; }
+.account-help { padding: 12px 0; font-size: 14px; margin: 0 0 16px; }
+.account-help summary, .account-link { color: var(--accent-1); cursor: pointer; }
+.account-help p { white-space: pre-line; margin-top: 10px; }
+.account-progress { font-size: 13px; color: var(--hint); }
+.signup-container .server-choice { cursor: pointer; padding: 15px; display: flex; align-items: center; gap: 12px;
+  border: 1px solid var(--border-color); border-radius: 10px; overflow-wrap: anywhere; }
+.signup-container .server-choice:has(:checked) { border-color: var(--accent-1); background: color-mix(in srgb, var(--accent-1) 6%,transparent); }
+.signup-container .server-choice input { width: 16px; height: 16px; accent-color: var(--accent-1); flex: none; }
+.server-choice small { display: block; color: var(--hint); }
+.signup-container .signup-form { gap: 18px; }
+.signup-container .account-link { font-size: 14px; }
+
+.signup-container .signup-progress .progress-fill { background: var(--accent-1); }

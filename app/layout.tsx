@@ -1,15 +1,15 @@
 import React from "react"
 import type { Metadata, Viewport } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Geist } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { ThemeProvider } from "@/components/ui/theme-provider"
 import './globals.css'
 const _geist = Geist({ subsets: ["latin"] });
-const _geistMono = Geist_Mono({ subsets: ["latin"] });
+
 
 export const metadata: Metadata = {
-  title: 'Splitter',
-  description: 'Your Identity. Your Server. Your Network. A privacy-first federated social platform.',
+  title: 'Splitter · Federated social network',
+  description: 'Explore public conversations across independent servers. Follow people and reply through ActivityPub.',
   generator: 'app',
   icons: {
     icon: [
@@ -34,7 +34,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`font-sans antialiased`} suppressHydrationWarning>
+      <body className={`${_geist.className} antialiased`} suppressHydrationWarning>
         <ThemeProvider>
           {children}
         </ThemeProvider>
