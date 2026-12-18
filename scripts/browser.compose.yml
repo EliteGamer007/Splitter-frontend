@@ -16,7 +16,7 @@ services:
       retries: 20
 
   api:
-    build: https://github.com/EliteGamer007/splitter.git#14072964e18c082a577d46169488c34d22c5d3fe
+    build: https://github.com/EliteGamer007/splitter.git#422a0aadbf49b7ca58a9ebf42baa227a83541e93
     depends_on:
       db:
         condition: service_healthy

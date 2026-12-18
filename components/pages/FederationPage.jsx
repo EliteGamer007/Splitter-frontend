@@ -31,7 +31,7 @@ function FederationPageContent({ onNavigate, userData }) {
     metrics: {
       incoming_per_minute: 0,
       outgoing_per_minute: 0,
-      signature_validation: '0%',
+      delivery_percent: null,
       retry_queue: 0,
       failing_domains: 0
     },
@@ -151,8 +151,8 @@ function FederationPageContent({ onNavigate, userData }) {
 
             <div className="metric-card">
               <div className="metric-info">
-                <div className="metric-label">Signature Validation</div>
-                <div className="metric-value">{inspector.metrics?.signature_validation || '0%'}</div>
+                <div className="metric-label">Public deliveries · 1h</div>
+                <div className="metric-value">{inspector.metrics?.delivery_percent == null ? 'No activity' : Math.round(inspector.metrics.delivery_percent) + '%'}</div>
               </div>
             </div>
 
@@ -165,22 +165,22 @@ function FederationPageContent({ onNavigate, userData }) {
 
             <div className="metric-card">
               <div className="metric-info">
-                <div className="metric-label">Failing Domains</div>
-                <div className="metric-value">{inspector.metrics?.failing_domains || 0}</div>
+                <div className="metric-label">Stopped deliveries</div>
+                <div className="metric-value">{inspector.metrics?.stopped ?? '—'}</div>
               </div>
             </div>
           </div>
         </div>
 
         <div className="servers-section">
-          <h2 className="section-title">Retry Queue by Domain</h2>
+          <h2 className="section-title">Public delivery by server</h2>
           <div className="servers-table">
             <div className="table-header">
               <div className="col-domain">Domain</div>
               <div className="col-status">Queued</div>
               <div className="col-status">Max Retry</div>
               <div className="col-lastseen">Next Retry</div>
-              <div className="col-lastseen">Circuit Until</div>
+              <div className="col-lastseen">Stopped</div>
             </div>
             {(inspector.failing_domains || []).map((domain, idx) => (
               <div key={`${domain.domain || 'domain'}-${idx}`} className="table-row">
@@ -190,12 +190,12 @@ function FederationPageContent({ onNavigate, userData }) {
                 <div data-label="Queued" className="col-status">{domain.queued || 0}</div>
                 <div data-label="Max Retry" className="col-status">{domain.max_retry_count || 0}</div>
                 <div data-label="Next Retry" className="col-lastseen">{domain.next_retry_at && domain.next_retry_at !== '—' ? new Date(domain.next_retry_at).toLocaleString() : '—'}</div>
-                <div data-label="Circuit Until" className="col-lastseen">{domain.circuit_open_until && domain.circuit_open_until !== '—' ? new Date(domain.circuit_open_until).toLocaleString() : '—'}</div>
+                <div data-label="Stopped" className="col-lastseen">{domain.stopped ?? "—"}</div>
               </div>
             ))}
             {(inspector.failing_domains || []).length === 0 && !isLoading && (
               <div className="table-row">
-                <div data-label="Domain" className="col-domain" style={{ padding: '12px', color: '#888' }}>No failing domains in retry queue.</div>
+                <div data-label="Domain" className="col-domain" style={{ padding: '12px', color: '#888' }}>No pending or stopped public deliveries.</div>
               </div>
             )}
           </div>

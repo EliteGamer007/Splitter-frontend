@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EliteGamer007/splitter
-          ref: 14072964e18c082a577d46169488c34d22c5d3fe
+          ref: 422a0aadbf49b7ca58a9ebf42baa227a83541e93
           path: .cache/ci-api
           persist-credentials: false
       - uses: actions/setup-node@v4
