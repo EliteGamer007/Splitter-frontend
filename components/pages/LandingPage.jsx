@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, ArrowUpRight, Code2, Globe2, HardDrive, KeyRound, LockKeyhole, Server, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { PlayCircle, ArrowDown, ArrowRight, ArrowUpRight, Code2, Globe2, HardDrive, KeyRound, LockKeyhole, Server, ShieldCheck } from 'lucide-react';
 import { PublicHeader, PublicFooter } from '@/components/ui/PublicLayout';
 import FederationExample from '@/components/ui/FederationExample';
 import '../styles/LandingStory.css';
@@ -55,6 +56,9 @@ function SplitterStory() {
           <h2 id="story-heading">How <em>Splitter</em> works</h2>
           <p>Think of email. Your friends can use different providers and still reach you. On Splitter, your address works across connected communities too.</p>
         </div>
+        <Link href="/outage" prefetch={false} className="outage-link">
+          <PlayCircle size={18}/> What if a server goes offline? <span>1:12</span>
+        </Link>
         <div className="story-features">
           {features.map(([Icon, title, detail])=>(
             <article data-reveal="" key={title}>
