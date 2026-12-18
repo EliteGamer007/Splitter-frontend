@@ -1,10 +1,15 @@
 # Splitter frontend
 
-The Next.js interface for **Splitter**, a college team project combining a federated social feed, browser-managed identity and encrypted messaging. The existing peach light theme and dark theme are preserved across desktop and mobile.
+The Next.js client for a team-built federated social network. [Explore public posts](https://splitter-social.vercel.app/?page=explore) or [watch a reply survive a server crash](https://splitter-social.vercel.app/outage) without creating an account.
 
-**[Live demo](https://splitter-social.vercel.app)** · [Backend repository](https://github.com/EliteGamer007/splitter)
+### Engineering contribution · S Sanjeev Srinivas
 
-The repaired portfolio build was deployed on 3 November 2026. The former `splitter-red-phi.vercel.app` demo address is obsolete. Production uses one Render primary; additional peers appear when explicitly configured.
+I built the [messaging UI](https://github.com/EliteGamer007/Splitter-frontend/commit/f2298b9) and [verified recipient-side decryption](https://github.com/EliteGamer007/Splitter-frontend/commit/66c58bc) in separate browsers. I also [made the Go API commit public replies and delivery requests together](https://github.com/EliteGamer007/splitter/commit/825a570). In controlled local crashes after a successful save, missing replies fell from 8/20 to 0/20.
+
+- [Walkthrough and recording](docs/OUTAGE.md) · The 72-second illustration works offline after loading.
+- [Failure experiment](https://github.com/EliteGamer007/splitter/blob/main/docs/RECOVERY.md) · Two local servers, three failure modes and raw measurements. The public site runs one primary API.
+- [Browser recovery](docs/BROWSER_RECOVERY.md) · Verify that a recipient can decrypt old messages after restoring keys on a fresh device.
+- [Team upstream](https://github.com/Jaswita/Splitter-frontend) · [Go backend](https://github.com/EliteGamer007/splitter/tree/main)
 
 ## Features
 

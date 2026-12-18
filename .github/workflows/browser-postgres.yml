@@ -1,0 +1,80 @@
+name: Browser with PostgreSQL
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recipient-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: splitter_repair
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: splitter_repair_browser
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U splitter_repair -d splitter_repair_browser"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: EliteGamer007/splitter
+          ref: 422a0aadbf49b7ca58a9ebf42baa227a83541e93
+          path: .cache/ci-api
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: .cache/ci-api/go.mod
+          cache-dependency-path: .cache/ci-api/go.sum
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build local API
+        working-directory: .cache/ci-api
+        run: |
+          go build -o "$RUNNER_TEMP/splitter-migrate" ./cmd/migrate
+          go build -o "$RUNNER_TEMP/splitter-api" ./cmd/server
+      - name: Migrate and start the disposable API, then verify desktop and phone
+        env:
+          ENV: test
+          ENV_FILE: /nonexistent/splitter-browser.env
+          DB_HOST: 127.0.0.1
+          DB_PORT: "5432"
+          DB_USER: splitter_repair
+          DB_PASSWORD: local_ci_only
+          DB_NAME: splitter_repair_browser
+          DB_SSLMODE: disable
+          PORT: "18000"
+          BASE_URL: http://127.0.0.1:18000
+          FEDERATION_DOMAIN: splitter-1
+          FEDERATION_ENABLED: "false"
+          LOCAL_API_E2E: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          pushd .cache/ci-api
+          "$RUNNER_TEMP/splitter-migrate"
+          "$RUNNER_TEMP/splitter-api" >"$RUNNER_TEMP/splitter-api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          popd
+          unset JWT_SECRET PORT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:18000/api/v1/ready
+          npm run test:e2e -- __tests__/e2e/local-api.spec.ts --workers=1 --reporter=list

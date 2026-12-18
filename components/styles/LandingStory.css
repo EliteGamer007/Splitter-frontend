@@ -159,3 +159,10 @@
   .story-features [data-reveal=shown]:nth-child(3n+2) { animation-delay:.08s; }
   .story-features [data-reveal=shown]:nth-child(3n) { animation-delay:.16s; }
 }
+
+.landing-story .outage-link {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: fit-content; margin: 14px auto 0; min-height: 42px; color: var(--link);
+}
+.outage-link span { color: var(--quiet); font-variant-numeric: tabular-nums; }
+.outage-link:hover { text-decoration: underline; text-underline-offset: 4px; }

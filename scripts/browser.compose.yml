@@ -1,0 +1,48 @@
+# Local reproduction only. Keep the API revision in sync with browser-postgres.yml.
+name: splitter-browser-check
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: splitter_repair
+      POSTGRES_PASSWORD: local_ci_only
+      POSTGRES_DB: splitter_repair_browser
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "splitter_repair", "-d", "splitter_repair_browser"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: https://github.com/EliteGamer007/splitter.git#422a0aadbf49b7ca58a9ebf42baa227a83541e93
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENV: test
+      ENV_FILE: /nonexistent/splitter-browser.env
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: splitter_repair
+      DB_PASSWORD: local_ci_only
+      DB_NAME: splitter_repair_browser
+      DB_SSLMODE: disable
+      PORT: "18000"
+      BASE_URL: http://127.0.0.1:18000
+      FEDERATION_DOMAIN: splitter-1
+      FEDERATION_ENABLED: "false"
+    ports: ["127.0.0.1:18000:18000"]
+    command:
+      - sh
+      - -ec
+      - |
+        export JWT_SECRET="$$(cat /proc/sys/kernel/random/uuid)"
+        migrate
+        exec server
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:18000/api/v1/ready"]
+      interval: 2s
+      timeout: 5s
+      retries: 30

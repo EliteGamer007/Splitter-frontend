@@ -1,0 +1,128 @@
+.outage { --warning: #994313; }
+[data-theme=dark] .outage { --warning: #ffb489; }
+.outage :is(button, a, input):focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.outage .public-bar { gap: 14px; color: var(--quiet); font-size: 14px; }
+.outage-stage {
+  display: grid; align-items: center; gap: 5%; grid-template-columns: minmax(0,1fr) 46%;
+  padding-block: clamp(20px, 4vh, 70px); margin-block: auto;
+}
+.outage-copy small {
+  display: block; font-size: 15px; color: var(--link);
+  font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.outage-copy h1 {
+  margin-block: 16px 21px; font-size: clamp(37px, 4.7vw, 60px);
+  font-weight: 620; line-height: 1.1; letter-spacing: -.055em;
+}
+.outage-copy em {
+  display: block; color: var(--link);
+  font: italic 1.06em/1.08 Georgia, serif; letter-spacing: -.045em;
+}
+.outage-copy p {
+  color: var(--quiet); max-width: 43ch; font-size: clamp(17px, 1.52vw, 20px);
+  line-height: 1.55; min-height: 6.2em; text-wrap: pretty;
+}
+.journey {
+  background: var(--paper); border-radius: 20px;
+  border: 1px solid var(--rule); overflow: hidden;
+}
+.journey-peers, .journey-thread { padding: 20px clamp(18px, 2.1vw, 28px); }
+.journey-peers { display: flex; justify-content: space-between; gap: 4px; }
+.journey-peers div:last-child { text-align: right; }
+.journey-peers b { font-weight: 620; }
+.journey-peers span { display: block; color: var(--link); font-size: 14px; }
+.journey:is([data-route=gap],[data-route=lost]) .journey-peers div:first-child span,
+.journey[data-route=outage] .journey-peers div:last-child span,
+.journey .journey-event[data-error=true] { color: var(--warning); }
+
+.journey-bridge { position: relative; background: #172033; }
+.journey-bridge img { width: 100%; min-height: 84px; object-fit: cover; }
+.journey[data-route=outage] .journey-bridge img { opacity: .56; }
+.journey-mail {
+  position: absolute; top: 44%; left: 11%; translate: -50% -50%; width: 44px; height: 44px;
+  display: grid; place-items: center; background: #103e40; color: #fff6e9; border-radius: 50%;
+  border: 2px solid #fff6e9; box-shadow: 0 3px 9px #10232844;
+}
+.journey:is([data-route=gap],[data-route=outage],[data-route=lost]) .journey-mail {
+  background: #994313;
+}
+.journey:is([data-route=outage],[data-route=lost]) .journey-mail { left: 50%; }
+.journey:is([data-route=retry],[data-route=duplicate],[data-route=done]) .journey-mail { left: 89%; }
+.journey-ledger {
+  min-height: calc(126px + clamp(15px, 1.5vw, 19px) * 3.1);
+  padding: 16px clamp(18px, 2.1vw, 28px); display: grid; align-content: center; gap: 10px;
+}
+.journey-ledger > div, .journey-ledger dl div, .journey-ledger dd {
+  display: flex; gap: 6px; align-items: center;
+}
+.journey-ledger > div { font-weight: 620; }
+.journey-ledger dl div { justify-content: space-between; padding-block: 9px; border-top: 1px solid var(--rule); }
+.journey-ledger dd { color: var(--link); font-weight: 550; }
+.journey[data-route=gap] .journey-ledger dl div:last-child dd { color: var(--warning); }
+.journey-thread p { margin-left: 47px; font-size: clamp(15px,1.5vw,19px); letter-spacing: -.025em; }
+.journey .example-author.bob { margin-top: 10px; }
+.journey-thread p:last-child { margin-left: 74px; }
+.journey-thread .example-author span { font-size: 14px; }
+.journey-event {
+  border-top: 1px solid var(--rule); padding: 14px 16px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  color: var(--link); font-size: 15px; font-weight: 550;
+}
+.journey-event svg { flex: none; }
+
+.outage-controls, .outage-links, .outage-links a { display: flex; align-items: center; gap: 6px; }
+.outage-controls { border-top: 1px solid var(--rule); padding-top: 20px; }
+.outage-controls .public-action { height: 48px; width: 48px; padding: 0; flex: none; }
+.outage-controls input { flex: 1; accent-color: var(--link); margin-inline: 10px 18px; height: 38px; cursor: pointer; }
+.outage-controls time { font-size: 14px; font-variant-numeric: tabular-nums; }
+.outage-links { justify-content: space-between; padding-block: 18px 26px; color: var(--quiet); }
+.outage-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 760px) {
+  .outage-stage { grid-template-columns: 100%; gap: 16px; padding-block: 16px; }
+  .outage-copy h1 { font-size: clamp(30px, 7.8vw, 41px); margin-block: 7px 10px; }
+  .outage-copy p { min-height: 7.2em; max-width: none; font-size: 16px; line-height: 1.44; }
+  .outage-copy small { font-size: 13px; }
+  .journey-peers, .journey-thread { padding: 10px 15px; }
+  .journey-ledger { min-height: 136.5px; padding: 10px 15px; gap: 6px; font-size: 14px; }
+  .journey-ledger dl div { padding-block: 7px; }
+  .journey-thread .example-author b { width: 30px; height: 30px; }
+  .journey-thread p { margin-left: 39px; font-size: 15px; }
+  .journey-thread p:last-child { margin-left: 66px; }
+  .journey .bob::before { height: 28px; }
+  .journey-event { padding: 11px 8px; font-size: 14px; }
+  .journey-mail { width: 36px; height: 36px; }
+  .journey-mail svg { width: 19px; }
+  .outage-controls { gap: 1px; padding-top: 9px; }
+  .outage-controls .public-action { height: 42px; width: 42px; }
+  .outage-controls input { margin-inline: 4px 10px; }
+  .outage-links { padding-block: 12px 16px; }
+  .outage-links a, .outage-controls time, .outage .public-bar { font-size: 13px; }
+}
+@media (max-width: 370px) {
+  .journey-ledger { font-size: 13px; min-height: 155px; }
+  .outage-copy p { min-height: 8.64em; font-size: 15px; }
+  .outage-stage { gap: 10px; padding-block: 10px; }
+  .journey-thread p { font-size: 14px; }
+  .journey-thread .example-author span, .journey-peers span, .journey-event { font-size: 12px; }
+  .outage-links a { font-size: 12px; gap: 2px; }
+  .outage .public-bar { gap: 5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .outage-copy > div, .journey-ledger dd, .journey-thread { animation: caption-in .38s ease-out; }
+  .journey-bridge img { transition: opacity .6s; }
+  .journey-mail { animation: envelope-in .45s ease-out; }
+  .journey:is([data-route=retry],[data-route=duplicate]) .journey-mail { animation: envelope-send 1.65s ease-in-out; }
+  .journey[data-route=outage] .journey-mail { animation: envelope-stop 1.6s ease-out; }
+  .journey[data-route=lost] .journey-mail { animation: envelope-return 1.6s ease-out; }
+  .outage[data-playing=false] .journey-mail { animation: none; }
+}
+@keyframes caption-in { from { opacity: 0; transform: translateY(7px); } }
+@keyframes envelope-in { from { opacity: 0; transform: scale(.68); } }
+@keyframes envelope-send {
+  0% { left: 11%; }
+  50% { transform: translateY(-11px) rotate(-8deg); }
+  100% { left: 89%; }
+}
+@keyframes envelope-stop { from { left: 11%; background: #103e40; } }
+@keyframes envelope-return { from { left: 89%; background: #103e40; } }
