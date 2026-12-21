@@ -1,6 +1,6 @@
 # Frontend setup
 
-Use the current [README](README.md) for installation and environment variables. Prerequisites are Node.js 22.13+ (below 25), npm and the Go/Echo backend; real social data requires that backend.
+Use the current [README](../README.md) for installation and environment variables. Prerequisites are Node.js 22.13+ (below 25), npm and the Go/Echo backend; real social data requires that backend.
 
 ```sh
 npm ci

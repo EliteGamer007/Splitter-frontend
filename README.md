@@ -63,6 +63,8 @@ Ed25519 is used for signing identity; message encryption uses separate P-256 key
 
 ## Layout
 
+[Frontend guide](docs/README.md) · [Testing](docs/TESTING.md) · [Browser recovery](docs/BROWSER_RECOVERY.md)
+
 `app/page.tsx` controls page navigation. `components/pages` holds feature views, `components/ui` shared UI, and `lib` the API client, scoped browser state and cryptography. URL state selects pages such as `/?page=home`, `/?page=profile&userId=...` and `/?page=thread&postId=...`.
 
 This is a team course project, developed from the [team upstream repository](https://github.com/Jaswita/Splitter-frontend). This fork hosts the repaired portfolio deployment. Credit the team and identify your own contributions when presenting it. See the backend repository's deployment guide and demo walkthrough for the complete system.
