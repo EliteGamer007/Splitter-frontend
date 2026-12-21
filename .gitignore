@@ -28,3 +28,12 @@ next-env.d.ts
 .cache/
 playwright-report/
 test-results/
+
+# Generated local test output and editor copies
+/coverage/
+*.log
+/build_log.txt
+/jest*.txt
+/out.txt
+*.backup
+!.env.example
