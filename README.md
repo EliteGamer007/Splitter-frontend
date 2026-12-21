@@ -63,6 +63,8 @@ Ed25519 is used for signing identity; message encryption uses separate P-256 key
 
 ## Layout
 
+[Frontend guide](docs/README.md) · [Testing](docs/TESTING.md) · [Browser recovery](docs/BROWSER_RECOVERY.md)
+
 `app/page.tsx` controls page navigation. `components/pages` holds feature views, `components/ui` shared UI, and `lib` the API client, scoped browser state and cryptography. URL state selects pages such as `/?page=home`, `/?page=profile&userId=...` and `/?page=thread&postId=...`.
 
 This is a team course project, developed from the [team upstream repository](https://github.com/Jaswita/Splitter-frontend). This fork hosts the repaired portfolio deployment. Credit the team and identify your own contributions when presenting it. See the backend repository's deployment guide and demo walkthrough for the complete system.
@@ -72,7 +74,7 @@ This is a team course project, developed from the [team upstream repository](htt
 This optional test opens the same conversation on desktop and mobile using separate browser contexts. It checks the origin label, author, count and content on first load and refresh. Only local requests are allowed.
 
 1. In the frontend checkout, run `npm ci`, `npx playwright install chromium`, then `npm run build` and `npm start -- -H 127.0.0.1 -p 3017`. For an existing Chrome installation set `PEER_BROWSER_CHANNEL=chrome` in the backend test shell instead of installing Chromium.
-2. In the [backend checkout](https://github.com/EliteGamer007/splitter/blob/main/docs/TWO_PEERS.md), set `TEST_DATABASE_URL` to the disposable local PostgreSQL URL with database creation privileges. Set `PEER_BROWSER_SCRIPT` to the absolute path of this repository's `scripts/check-peer-threads.mjs`.
+2. In the [backend checkout](https://github.com/EliteGamer007/splitter/blob/main/docs/TWO_PEERS.md), set `TEST_DATABASE_URL` to the disposable local PostgreSQL URL with database creation privileges. Set `PEER_BROWSER_SCRIPT` to the absolute path of this repository's `__tests__/e2e/support/check-peer-threads.mjs`.
 3. Run `go test -count=1 -v ./tests/peers`. Expect one visible reply after both deliveries. The peers are independent Go processes. The test uses a local Next.js production build and does not need hosted accounts.
 
 The browser reads the current API thread even when opened from a timeline card. Incoming Notes display the originating host. Use the original post composer to respond. Remote Notes are separate posts and cannot serve as local nested reply IDs.
