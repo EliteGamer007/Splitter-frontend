@@ -17,14 +17,14 @@ All identities and keys are generated through the UI. The test uses the real Nex
 
 ## Reproduce from the frontend checkout
 
-Use Node 22.13 or later in the 22.x line, npm, Docker Compose v2 and a Bash shell. Leave ports 18000 and 3017 free. The [Compose file](../scripts/browser.compose.yml) builds the pinned API and creates a temporary PostgreSQL 18 database. The first build needs network access to fetch dependencies. No hosted accounts, API keys or existing database are needed.
+Use Node 22.13 or later in the 22.x line, npm, Docker Compose v2 and a Bash shell. Leave ports 18000 and 3017 free. The [Compose file](../__tests__/e2e/support/browser.compose.yml) builds the pinned API and creates a temporary PostgreSQL 18 database. The first build needs network access to fetch dependencies. No hosted accounts, API keys or existing database are needed.
 
 ```sh
 npm ci
 npx playwright install chromium
-docker compose -f scripts/browser.compose.yml up --build -d --wait
+docker compose -f __tests__/e2e/support/browser.compose.yml up --build -d --wait
 CI=1 LOCAL_API_E2E=1 npm run test:e2e -- __tests__/e2e/local-api.spec.ts --workers=1 --reporter=list
-docker compose -f scripts/browser.compose.yml down
+docker compose -f __tests__/e2e/support/browser.compose.yml down
 ```
 
 Expect two passing cases, one for desktop and one for an emulated Pixel 7. A “Device key mismatch” diagnostic during the password-only step is expected. That is the state the recovery check exercises. Stop the Compose project with the last command even when an assertion fails. The database lives in memory and disappears when the database container stops.
@@ -37,8 +37,8 @@ These checks cover one server and two devices exchanging messages, plus recovery
 
 ### Optional cross-server check
 
-For two independent servers, the [private peer test](https://github.com/EliteGamer007/splitter/blob/main/tests/peers/private_test.go) passes disposable sessions to [this browser companion](../scripts/check-peer-dm.cjs) over stdin. Unlike the recovery test above, this check seeds temporary lab keys. It verifies the moderator tabs and decrypted messages between two local instances. Start a local frontend on 127.0.0.1 port 3017. From the backend checkout with a disposable TEST_DATABASE_URL, run the following, adjusting the path to your frontend.
+For two independent servers, the [private peer test](https://github.com/EliteGamer007/splitter/blob/main/tests/peers/private_test.go) passes disposable sessions to [this browser companion](../__tests__/e2e/support/check-peer-dm.cjs) over stdin. Unlike the recovery test above, this check seeds temporary lab keys. It verifies the moderator tabs and decrypted messages between two local instances. Start a local frontend on 127.0.0.1 port 3017. From the backend checkout with a disposable TEST_DATABASE_URL, run the following, adjusting the path to your frontend.
 
 ```sh
-PEER_DM_BROWSER=/absolute/path/to/Splitter-frontend/scripts/check-peer-dm.cjs go test -count=1 -v -run 'TestPrivatePeers|TestPeerProcess' ./tests/peers
+PEER_DM_BROWSER=/absolute/path/to/Splitter-frontend/__tests__/e2e/support/check-peer-dm.cjs go test -count=1 -v -run 'TestPrivatePeers|TestPeerProcess' ./tests/peers
 ```
