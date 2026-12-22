@@ -917,6 +917,34 @@ export const adminApi = {
     return handleResponse<{ message: string }>(response);
   },
 
+  async watchDelivery(signal: AbortSignal, receive: (sample: Record<string, unknown>) => void) {
+    // apiFetch imposes a short JSON request timeout. This stream owns its deadline.
+    const response = await fetch(`${apiBase()}/admin/delivery-stream`, {
+      signal, headers: getAuthHeaders(), redirect: 'error', cache: 'no-store'
+    });
+    if (!response.ok || !response.body || !response.headers.get('content-type')?.startsWith('text/event-stream')) {
+      throw new Error('Delivery stream unavailable');
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      while (!signal.aborted) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, {stream:true});
+        const frames = buffer.split('\n\n');
+        buffer = frames.pop() || '';
+        for (const frame of frames) {
+          if (frame.startsWith('data: ')) receive(JSON.parse(frame.slice(6)));
+        }
+        if (buffer.length > 65536) throw new Error('Invalid delivery frame');
+      }
+    } finally {
+      await reader.cancel();
+    }
+  },
+
   async getFederationInspector() {
     const response = await apiFetch(`${apiBase()}/admin/federation-inspector`, {
       headers: getAuthHeaders()

@@ -1,5 +1,6 @@
 'use client';
 
+import DeliveryMonitor from '@/components/ui/DeliveryMonitor';
 import SectionHeader from '@/components/ui/SectionHeader';
 import { useEffect, useMemo, useState } from 'react';
 import '../styles/FederationPage.css';
@@ -125,10 +126,11 @@ function FederationPageContent({ onNavigate, userData }) {
           </div>
         )}
 
+        <DeliveryMonitor />
         {/* Health Metrics */}
         <div className="health-section">
           <div className="network-heading">
-            <h2 className="section-title">Network health</h2>
+            <h2 className="section-title">Network snapshot</h2>
             <button className="advanced-btn" onClick={loadInspector} disabled={isLoading}>
               {isLoading ? 'Refreshing…' : 'Refresh'}
             </button>
