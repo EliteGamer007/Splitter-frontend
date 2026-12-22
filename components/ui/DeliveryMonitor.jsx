@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { adminApi } from '@/lib/api';
 import styles from './DeliveryMonitor.module.css';
 
@@ -12,9 +12,11 @@ export default function DeliveryMonitor() {
   const [session, setSession] = useState(0);
   const [hour, setHour] = useState(null);
 
+  const active = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
     const stop = () => { controller.abort(); setStatus('Paused'); };
+    active.current = stop;
     const hide = () => { if (document.hidden) stop(); };
     document.addEventListener('visibilitychange', hide);
     const timeout = setTimeout(stop, 185000);
@@ -43,19 +45,22 @@ export default function DeliveryMonitor() {
   const hours = sample?.hours ?? [];
   const peak = Math.max(1,...hours.map(h => (h.sent || 0) + (h.failed || 0)));
   const selected = hours.find(h => h.start === hour) ?? hours.at(-1);
+  const index = hours.indexOf(selected);
   return <section className={styles.panel} aria-label="Public delivery monitor">
     <header>
       <div><h2>Public deliveries</h2>
-        <small>{sample ? 'Updated ' + clock(sample.at) + ' · ' : ''}Live for 3 minutes per session</small>
+        <small>{sample ? 'Updated ' + clock(sample.at) : 'Waiting for data'}</small>
       </div>
       <span aria-live="polite" data-live={status === 'Live'}>{status}</span>
+      {status === 'Live' && <button onClick={() => active.current?.()}>Pause</button>}
       {['Paused','Disconnected'].includes(status) &&
         <button className="advanced-btn" onClick={() => setSession(n => n + 1)}>Reconnect</button>}
     </header>
+    {status === 'Disconnected' && <p role="alert">Updates unavailable. Reconnect to refresh delivery data.</p>}
     {sample && <>
       <dl>{[
         ['Sent / min',sample.sent_minute || 0],
-        ['Avg. send time',sample.delivered ? (sample.latency_ms || 0) + ' ms' : '—'],
+        ['Avg. send',sample.delivered ? (sample.latency_ms || 0) + ' ms' : '—'],
         ['Backlog',sample.backlog || 0],
         ['Retrying',sample.retrying || 0],
         ['Exhausted',sample.exhausted || 0],
@@ -63,7 +68,7 @@ export default function DeliveryMonitor() {
       ].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       <div className={styles.legend}>
         <strong>Delivery attempts · 24h</strong>
-        {selected && <span>{clock(selected.start*1000)} · <b>{selected.sent || 0} sent</b> · <em>{selected.failed || 0} failed</em></span>}
+        {selected && <div><button disabled={index === 0} aria-label="Previous hour" onClick={() => setHour(hours[index-1].start)}>‹</button><span>{clock(selected.start*1000)} · <b>{selected.sent || 0} sent</b> · <em>{selected.failed || 0} failed</em></span><button disabled={index === hours.length-1} aria-label="Next hour" onClick={() => setHour(hours[index+1].start)}>›</button></div>}
       </div>
       <div className={styles.chart}>{hours.map(h =>
         <button key={h.start} type="button" aria-pressed={selected === h}
@@ -79,16 +84,16 @@ export default function DeliveryMonitor() {
           <small>Based on deliveries. Stale after 15 min.</small>
           {!sample.peers?.length && <p>No recent peer responses.</p>}
           {sample.peers?.map(p => <p key={p.host}><span>{p.host}</span>
-            <strong data-ok={p.state === 'Healthy'}>{p.state}</strong><time>{clock(p.at)}</time></p>)}
+            <strong data-state={p.state} data-ok={p.state === 'Healthy'}>{p.state}</strong><time>{clock(p.at)}</time></p>)}
         </div>
         <div><h3>Incident timeline</h3>
-          <small>Two connection or server failures in 5 min suggest an outage.</small>
+          <small>Two consecutive failures within 5 min flag a possible outage.</small>
           {!sample.incidents?.length && <p>No incidents recorded.</p>}
           {sample.incidents?.map((e,i) => <p key={i}><span>{e.host}</span>
             <strong data-ok={e.kind === 'Recovered'}>{e.kind}</strong><time>{clock(e.at)}</time></p>)}
         </div>
       </div>
-      <small>Send time averages successful attempts in the chart, excluding queue wait. Backlog includes retries. Stopped deliveries ended without exhausting retries.</small>
+      <details><summary>How these metrics work</summary>Live updates pause after three minutes or when you leave this tab. Send time averages successful attempts in the chart, excluding queue wait. Backlog includes retries. Stopped deliveries ended without exhausting retries.</details>
     </>}
   </section>;
 }

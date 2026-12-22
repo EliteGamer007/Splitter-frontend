@@ -5,7 +5,7 @@ test('renders a split stream, exposes chart values and stops in a hidden tab', a
   const original = global.fetch;
   const frame = 'data: ' + JSON.stringify({
     at: Date.now(), backlog: 2, delivered: 1, latency_ms: 53,
-    hours: [{start: 123, sent: 1, failed: 2}],
+    hours: [{start: 12, sent: 5}, {start: 123, sent: 1, failed: 2}],
     peers: [{host: 'peer.invalid', state: 'Healthy', at: Date.now()}],
     incidents: [{host: 'peer.invalid',kind: 'Recovered',at: Date.now()}]
   }) + '\n\n';
@@ -25,11 +25,23 @@ test('renders a split stream, exposes chart values and stops in a hidden tab', a
     expect(screen.getByText('Recovered')).toBeVisible();
     expect(screen.getByText('53 ms')).toBeVisible();
     expect(screen.getByRole('button',{name:/1 sent, 2 failed/})).toBeVisible();
+    const previous = screen.getByRole('button',{name: 'Previous hour'});
+    fireEvent.click(previous);
+    expect(screen.getByText('5 sent')).toBeVisible();
+    expect(previous).toBeDisabled();
+    fireEvent.click(screen.getByRole('button',{name: 'Next hour'}));
+    expect(screen.getByText('1 sent')).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name: 'Pause'}));
+    expect(signal.aborted).toBe(true);
+    chunks.push(frame);
+    fireEvent.click(screen.getByRole('button',{name: 'Reconnect'}));
+    expect(await screen.findByText('Live')).toBeVisible();
+    expect(signal.aborted).toBe(false);
     Object.defineProperty(document,'hidden',{configurable:true,value:true});
     fireEvent(document,new Event('visibilitychange'));
     await waitFor(()=>expect(signal.aborted).toBe(true));
     expect(screen.getByText('Paused')).toBeVisible();
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
   } finally {
     view.unmount();
     delete document.hidden;
