@@ -63,7 +63,7 @@ const SAMPLE_POSTS = [
 
 import { useTheme } from '@/components/ui/theme-provider';
 
-export default function HomePage({ onNavigate, userData, updateUserData, handleLogout, isAuthenticated, backendConnected, hasUnreadMessages, initialTab = 'home' }) {
+export default function HomePage({ onNavigate, userData, updateUserData, handleLogout, isAuthenticated, hasUnreadMessages, initialTab = 'home' }) {
   const { theme, toggleTheme } = useTheme();
 
 
