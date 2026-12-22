@@ -24,3 +24,16 @@ test('unknown URL and unauthorized privileged deep links have useful states',asy
  await page.goto('/?page=unknown');await expect(page.getByRole('heading',{name:'Page not found'})).toBeVisible();
  await page.goto('/?page=admin');await expect(page.getByRole('heading',{name:'Welcome Back'})).toBeVisible();
 });
+
+test('an expired session is distinct from a failed connection', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('jwt_token','expired-fixture'));
+  await page.route('**/api/v1/**', route => route.fulfill({status:401,json:{error:'Expired session'}}));
+  await page.goto('/?page=federation');
+  await expect(page.getByRole('heading',{name:'Welcome Back'})).toBeVisible();
+  await expect(page.getByText(/backend not connected|could not restore your session/i)).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('jwt_token'))).toBeNull();
+  await page.route('**/api/v1/**', route => route.fulfill({status:503,json:{error:'Unavailable'}}));
+  await page.reload();
+  await expect(page.getByText(/could not restore your session/i)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('jwt_token'))).toBe('expired-fixture');
+});

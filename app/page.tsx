@@ -29,7 +29,7 @@ export default function App() {
   // Theme is handled by ThemeProvider
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [backendConnected, setBackendConnected] = useState(false);
+  const [restoreFailed, setRestoreFailed] = useState(false);
   const [userData, setUserData] = useState({
     id: '',
     username: '',
@@ -57,8 +57,6 @@ export default function App() {
   useEffect(() => {
     const initializeApp = async () => {
       try {
-        setBackendConnected(true);
-
         // Check if user has valid token
         const token = localStorage.getItem('jwt_token');
         if (token) {
@@ -86,15 +84,16 @@ export default function App() {
             const requested = new URLSearchParams(location.search).get('page');
             if (!requested || requested === 'landing') setCurrentPage(user.role === 'admin' ? 'admin' : 'home');
           } catch (authError) {
-            // Token invalid, clear it
-            if ((authError as any).status === 401) clearSessionData();
+            // The API clears expired credentials on 401. A rejected token
+            // means the server responded, so don't show a connection failure.
+            const status = (authError as { status?: number })?.status;
+            setRestoreFailed(status !== 401 && status !== 403);
             setIsAuthenticated(false);
-            setBackendConnected(false);
           }
         }
       } catch (error) {
-        console.warn('Backend not connected:', error);
-        setBackendConnected(false);
+        console.warn('Session restore failed:', error);
+        setRestoreFailed(true);
       } finally {
         setIsLoading(false);
       }
@@ -105,6 +104,7 @@ export default function App() {
 
   useEffect(() => {
     if (!isAuthenticated || !userData.id) return;
+    setRestoreFailed(false);
     let controller: AbortController | null = null;
     let stopped = false; let lastAttempt = 0;
     const check = async () => {
@@ -239,7 +239,6 @@ export default function App() {
     isAuthenticated,
     setIsAuthenticated,
     handleLogout,
-    backendConnected,
     hasUnreadMessages
   };
 
@@ -251,7 +250,7 @@ export default function App() {
 
   return (
     <div className={`min-h-screen bg-background text-foreground ${isAuthenticated && !['dm','explore','landing'].includes(displayPage) ? 'pb-[70px] md:pb-0' : ''}`}>
-      {!backendConnected && currentPage !== 'landing' && (
+      {restoreFailed && !isAuthenticated && displayPage === 'login' && (
         <div style={{
           background: '#ff4444',
           color: 'white',
@@ -259,7 +258,7 @@ export default function App() {
           textAlign: 'center',
           fontSize: '14px'
         }}>
-          ⚠️ Backend not connected. Please check your internet connection or try again later.
+          Could not restore your session. Try refreshing or sign in again.
         </div>
       )}
       {(displayPage === 'not-found' || displayPage === 'forbidden') && (
